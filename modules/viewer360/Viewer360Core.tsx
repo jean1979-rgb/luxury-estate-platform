@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import type { Viewer360Hotspot } from "./Viewer360.types";
 
@@ -24,10 +24,12 @@ type Viewer360CoreProps = {
   maxFov?: number;
   hotspots?: Viewer360Hotspot[];
   interactive?: boolean;
+  renderSuspended?: boolean;
   editable?: boolean;
   onViewChange?: (view: { yaw: number; pitch: number }) => void;
   onHotspotClick?: (targetSceneId?: string) => void;
   onSceneClick?: (coords: { yaw: number; pitch: number }) => void;
+  onReady?: () => void;
   introEnabled?: boolean;
   onIntelligenceInteraction?: (action: "ROTATE" | "ZOOM") => void;
 };
@@ -60,7 +62,7 @@ type RuntimeState = {
   sphereTexture: THREE.Texture | null;
   frameId: number;
   disposed: boolean;
-  mode: "loading" | "planet-hold" | "planet-move" | "viewer";
+  mode: "loading" | "planet-hold" | "planet-move" | "viewer" | "push-move";
   interactionEnabled: boolean;
   viewerUnlockAt: number;
   holdStart: number;
@@ -72,6 +74,14 @@ type RuntimeState = {
   pointerStartY: number;
   dragStartYaw: number;
   dragStartPitch: number;
+
+  pushStart: number;
+  pushStartYaw: number;
+  pushStartPitch: number;
+  pushStartFov: number;
+  pushTargetYaw: number;
+  pushTargetPitch: number;
+  pushTargetSceneId?: string;
 };
 
 const DEFAULT_FOV = 90;
@@ -84,12 +94,15 @@ const MAX_PITCH = 85;
 const SPHERE_RADIUS = 500;
 const HOTSPOT_RADIUS = 505;
 
-const INTRO_HOLD_MS = 300;
+const INTRO_HOLD_MS = 500;
 const INTRO_MOVE_MS = 2600;
-const INTRO_VIEWER_LOCK_THRESHOLD = 0.985;
+const INTRO_VIEWER_LOCK_THRESHOLD = 0.88;
 const VIEWER_UNLOCK_DELAY_MS = 30;
 const VIEW_CHANGE_THRESHOLD_DEG = 0.05;
-const PLANET_YAW_OFFSET_DEG = -12;
+const PLANET_YAW_OFFSET_DEG = 0;
+
+const PUSH_MOVE_MS = 720;
+const PUSH_END_FOV = 45;
 
 const VERTEX_SHADER = `
 varying vec2 vUv;
@@ -320,10 +333,12 @@ export default function Viewer360Core({
   maxFov = MAX_FOV,
   hotspots = [],
   interactive = true,
+  renderSuspended = false,
   editable = false,
   onViewChange,
   onHotspotClick,
   onSceneClick,
+  onReady,
   introEnabled = false,
   onIntelligenceInteraction,
 }: Viewer360CoreProps) {
@@ -333,10 +348,9 @@ export default function Viewer360Core({
   const onViewChangeRef = useRef(onViewChange);
   const onHotspotClickRef = useRef(onHotspotClick);
   const onSceneClickRef = useRef(onSceneClick);
+  const onReadyRef = useRef(onReady);
+
   const intelligenceRef = useRef(onIntelligenceInteraction);
-  useEffect(() => {
-    intelligenceRef.current = onIntelligenceInteraction;
-  }, [onIntelligenceInteraction]);
 
   const targetViewRef = useRef({
     yaw: initialYaw,
@@ -351,6 +365,7 @@ export default function Viewer360Core({
   });
 
   const interactiveRef = useRef(interactive);
+  const renderSuspendedRef = useRef(renderSuspended);
   const editableRef = useRef(editable);
   const minFovRef = useRef(minFov);
   const maxFovRef = useRef(maxFov);
@@ -358,21 +373,26 @@ export default function Viewer360Core({
   const hotspotDataRef = useRef(hotspots);
   const lastEmittedViewRef = useRef<{ yaw: number; pitch: number } | null>(null);
 
-  onViewChangeRef.current = onViewChange;
-  onHotspotClickRef.current = onHotspotClick;
-  onSceneClickRef.current = onSceneClick;
+  useLayoutEffect(() => {
+    onReadyRef.current = onReady;
+    onViewChangeRef.current = onViewChange;
+    onHotspotClickRef.current = onHotspotClick;
+    onSceneClickRef.current = onSceneClick;
+    intelligenceRef.current = onIntelligenceInteraction;
 
-  targetViewRef.current = {
-    yaw: initialYaw,
-    pitch: initialPitch,
-    fov: initialFov,
-  };
+    targetViewRef.current = {
+      yaw: initialYaw,
+      pitch: initialPitch,
+      fov: initialFov,
+    };
 
-  interactiveRef.current = interactive;
-  editableRef.current = editable;
-  minFovRef.current = minFov;
-  maxFovRef.current = maxFov;
-  hotspotDataRef.current = hotspots;
+    interactiveRef.current = interactive;
+    renderSuspendedRef.current = renderSuspended;
+    editableRef.current = editable;
+    minFovRef.current = minFov;
+    maxFovRef.current = maxFov;
+    hotspotDataRef.current = hotspots;
+  });
 
   function emitView(force = false) {
     const payload = {
@@ -484,6 +504,7 @@ export default function Viewer360Core({
         hotspotId: hotspot.id,
         targetSceneId: richHotspot.targetSceneId,
         label: richHotspot.label,
+        hotspot,
       };
 
       runtime.perspectiveScene.add(sprite);
@@ -529,7 +550,7 @@ export default function Viewer360Core({
     let resizeHandler: (() => void) | null = null;
     let pointerMoveHandler: ((event: PointerEvent) => void) | null = null;
     let pointerUpHandler: ((event: PointerEvent) => void) | null = null;
-    let pointerCancelHandler: (() => void) | null = null;
+    let pointerCancelHandler: ((event: PointerEvent) => void) | null = null;
     let pointerDownHandler: ((event: PointerEvent) => void) | null = null;
     let wheelHandler: ((event: WheelEvent) => void) | null = null;
 
@@ -540,7 +561,7 @@ export default function Viewer360Core({
     });
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x000000, 1);
+    renderer.setClearColor(0xffffff, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.position = "absolute";
     renderer.domElement.style.inset = "0";
@@ -548,8 +569,6 @@ export default function Viewer360Core({
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.overscrollBehavior = "contain";
     renderer.domElement.style.display = "block";
-    renderer.domElement.style.touchAction = "none";
-    renderer.domElement.style.touchAction = "none";
     renderer.domElement.style.touchAction = "none";
     renderer.domElement.style.userSelect = "none";
 
@@ -639,6 +658,14 @@ export default function Viewer360Core({
       pointerStartY: 0,
       dragStartYaw: initialYaw,
       dragStartPitch: initialPitch,
+
+      pushStart: 0,
+      pushStartYaw: initialYaw,
+      pushStartPitch: initialPitch,
+      pushStartFov: initialFov,
+      pushTargetYaw: initialYaw,
+      pushTargetPitch: initialPitch,
+      pushTargetSceneId: undefined,
     };
 
     runtimeRef.current = runtime;
@@ -664,10 +691,42 @@ export default function Viewer360Core({
     };
 
     const getHotspotIntersection = (event: PointerEvent) => {
-      getPointer(event);
-      runtime.raycaster.setFromCamera(runtime.pointer, perspectiveCamera);
-      const intersections = runtime.raycaster.intersectObjects(runtime.hotspotMeshes, false);
-      return intersections[0] ?? null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+
+      perspectiveCamera.updateMatrixWorld();
+
+      const cameraPosition = new THREE.Vector3();
+      const cameraDirection = new THREE.Vector3();
+      perspectiveCamera.getWorldPosition(cameraPosition);
+      perspectiveCamera.getWorldDirection(cameraDirection);
+
+      let closest: THREE.Sprite | null = null;
+      let closestDistance = Infinity;
+      const hitRadius = 32;
+
+      for (const sprite of runtime.hotspotMeshes) {
+        const worldPosition = new THREE.Vector3();
+        sprite.getWorldPosition(worldPosition);
+
+        const towardHotspot = worldPosition.clone().sub(cameraPosition);
+        if (towardHotspot.dot(cameraDirection) <= 0) continue;
+
+        const projected = worldPosition.project(perspectiveCamera);
+        if (projected.z < -1 || projected.z > 1) continue;
+
+        const x = rect.left + (projected.x + 1) * rect.width / 2;
+        const y = rect.top + (1 - projected.y) * rect.height / 2;
+
+        const distance = Math.hypot(event.clientX - x, event.clientY - y);
+
+        if (distance <= hitRadius && distance < closestDistance) {
+          closest = sprite;
+          closestDistance = distance;
+        }
+      }
+
+      return closest ? { object: closest } : null;
     };
 
     const getSphereIntersection = (event: PointerEvent) => {
@@ -694,8 +753,75 @@ export default function Viewer360Core({
       renderer.domElement.style.cursor = runtime.isPointerDown ? "grabbing" : "grab";
     };
 
+    // Estado de gestos independiente para cada instancia del visor.
+    const activeTouches = new Map<number, { x: number; y: number }>();
+
+    let pinchStartDistance = 0;
+    let pinchStartFov = 0;
+    let gestureHadPinch = false;
+
+    const getPinchDistance = () => {
+      const points = Array.from(activeTouches.values());
+
+      if (points.length < 2) return 0;
+
+      return Math.hypot(
+        points[0].x - points[1].x,
+        points[0].y - points[1].y
+      );
+    };
+
+    const beginPinch = () => {
+      pinchStartDistance = Math.max(getPinchDistance(), 1);
+      pinchStartFov = liveViewRef.current.fov;
+      gestureHadPinch = true;
+      runtime.pointerMoved = true;
+    };
+
+    const resumeSingleTouch = () => {
+      const remaining = Array.from(activeTouches.entries())[0];
+
+      if (!remaining) return;
+
+      const [pointerId, point] = remaining;
+
+      runtime.activePointerId = pointerId;
+      runtime.isPointerDown = true;
+      runtime.pointerMoved = true;
+
+      runtime.pointerStartX = point.x;
+      runtime.pointerStartY = point.y;
+
+      runtime.dragStartYaw = liveViewRef.current.yaw;
+      runtime.dragStartPitch = liveViewRef.current.pitch;
+    };
+
     pointerDownHandler = (event: PointerEvent) => {
       if (!runtime.interactionEnabled || !interactiveRef.current || runtime.mode !== "viewer") {
+        return;
+      }
+
+      if (event.pointerType === "touch") {
+        if (activeTouches.size === 0) {
+          gestureHadPinch = false;
+          pinchStartDistance = 0;
+        }
+
+        activeTouches.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+
+        try {
+          renderer.domElement.setPointerCapture(event.pointerId);
+        } catch {}
+
+        if (activeTouches.size >= 2) {
+          beginPinch();
+          updateCursor(event);
+          return;
+        }
+      } else if (runtime.isPointerDown) {
         return;
       }
 
@@ -720,6 +846,49 @@ export default function Viewer360Core({
       if (!runtime.interactionEnabled || !interactiveRef.current || runtime.mode !== "viewer") {
         updateCursor(event);
         return;
+      }
+
+      if (event.pointerType === "touch") {
+        if (!activeTouches.has(event.pointerId)) return;
+
+        activeTouches.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+
+        if (activeTouches.size >= 2) {
+          const distance = Math.max(getPinchDistance(), 1);
+
+          if (pinchStartDistance <= 0) {
+            beginPinch();
+          }
+
+          // Zoom proporcional mediante el campo de visión.
+          const ratio = pinchStartDistance / distance;
+
+          const nextFov = THREE.MathUtils.radToDeg(
+            2 * Math.atan(
+              Math.tan(THREE.MathUtils.degToRad(pinchStartFov) / 2) * ratio
+            )
+          );
+
+          const previousFov = liveViewRef.current.fov;
+          liveViewRef.current.fov = clamp(
+            nextFov,
+            minFovRef.current,
+            maxFovRef.current
+          );
+
+          if (event.isTrusted && !editableRef.current && interactiveRef.current && previousFov !== liveViewRef.current.fov) {
+            intelligenceRef.current?.("ZOOM");
+          }
+
+          runtime.pointerMoved = true;
+          gestureHadPinch = true;
+
+          updateCursor(event);
+          return;
+        }
       }
 
       if (!runtime.isPointerDown) {
@@ -751,6 +920,40 @@ export default function Viewer360Core({
 
     pointerUpHandler = (event: PointerEvent) => {
       if (!runtimeRef.current) return;
+
+      if (event.pointerType === "touch") {
+        if (!activeTouches.has(event.pointerId)) return;
+
+        activeTouches.delete(event.pointerId);
+
+        try {
+          renderer.domElement.releasePointerCapture(event.pointerId);
+        } catch {}
+
+        if (activeTouches.size >= 2) {
+          beginPinch();
+          return;
+        }
+
+        if (activeTouches.size === 1) {
+          pinchStartDistance = 0;
+          resumeSingleTouch();
+          return;
+        }
+
+        if (gestureHadPinch) {
+          runtime.isPointerDown = false;
+          runtime.pointerMoved = false;
+          runtime.activePointerId = null;
+
+          pinchStartDistance = 0;
+          gestureHadPinch = false;
+
+          updateCursor(event);
+          return;
+        }
+      }
+
       if (runtime.activePointerId !== null && event.pointerId !== runtime.activePointerId) {
         return;
       }
@@ -772,15 +975,42 @@ export default function Viewer360Core({
         return;
       }
 
-      if (hadPointerDown && moved && event.isTrusted && !editableRef.current)
+      if (hadPointerDown && moved && event.isTrusted && !editableRef.current && interactiveRef.current) {
         intelligenceRef.current?.("ROTATE");
+      }
 
       if (hadPointerDown && !moved) {
         const hotspotHit = getHotspotIntersection(event);
         if (hotspotHit) {
-          onHotspotClickRef.current?.(
-            (hotspotHit.object.userData?.targetSceneId as string | undefined) ?? undefined
-          );
+          const hotspot = hotspotHit.object.userData as {
+            targetSceneId?: string;
+            hotspot?: Viewer360Hotspot;
+          };
+
+          const targetSceneId = hotspot.targetSceneId;
+          const hotspotData = hotspot.hotspot;
+
+          if (targetSceneId && hotspotData) {
+            runtime.interactionEnabled = false;
+            runtime.mode = "push-move";
+            runtime.pushStart = performance.now();
+
+            runtime.pushStartYaw = liveViewRef.current.yaw;
+            runtime.pushStartPitch = liveViewRef.current.pitch;
+            runtime.pushStartFov = liveViewRef.current.fov;
+
+            runtime.pushTargetYaw = Number(hotspotData.yaw || 0);
+            runtime.pushTargetPitch = Number(hotspotData.pitch || 0);
+
+            // Precargar la escena mientras ocurre el acercamiento.
+            runtime.pushTargetSceneId = undefined;
+            onHotspotClickRef.current?.(targetSceneId);
+
+            updateCursor(event);
+            return;
+          }
+
+          onHotspotClickRef.current?.(targetSceneId);
           updateCursor(event);
           return;
         }
@@ -796,10 +1026,37 @@ export default function Viewer360Core({
       updateCursor(event);
     };
 
-    pointerCancelHandler = () => {
+    pointerCancelHandler = (event: PointerEvent) => {
+      if (
+        !activeTouches.has(event.pointerId) &&
+        runtime.activePointerId !== event.pointerId
+      ) {
+        return;
+      }
+
+      const capturedPointers = Array.from(activeTouches.keys());
+
+      if (runtime.activePointerId !== null) {
+        capturedPointers.push(runtime.activePointerId);
+      }
+
+      activeTouches.clear();
+
+      pinchStartDistance = 0;
+      gestureHadPinch = false;
+
       runtime.isPointerDown = false;
       runtime.pointerMoved = false;
       runtime.activePointerId = null;
+
+      for (const pointerId of capturedPointers) {
+        try {
+          if (renderer.domElement.hasPointerCapture(pointerId)) {
+            renderer.domElement.releasePointerCapture(pointerId);
+          }
+        } catch {}
+      }
+
       updateCursor();
     };
 
@@ -816,15 +1073,15 @@ export default function Viewer360Core({
 
       const previousFov = liveViewRef.current.fov;
       liveViewRef.current.fov = clamp(nextFov, minFovRef.current, maxFovRef.current);
-      if (event.isTrusted && !editableRef.current && previousFov !== liveViewRef.current.fov)
+      if (event.isTrusted && !editableRef.current && interactiveRef.current && previousFov !== liveViewRef.current.fov) {
         intelligenceRef.current?.("ZOOM");
+      }
     };
 
     window.addEventListener("pointermove", pointerMoveHandler);
     window.addEventListener("pointerup", pointerUpHandler);
     window.addEventListener("pointercancel", pointerCancelHandler);
     renderer.domElement.addEventListener("pointerdown", pointerDownHandler);
-    renderer.domElement.addEventListener("pointermove", pointerMoveHandler);
     renderer.domElement.addEventListener("wheel", wheelHandler, { passive: false });
 
     syncHotspots();
@@ -841,37 +1098,70 @@ export default function Viewer360Core({
 
     const END_YAW = -Math.PI / 2 - THREE.MathUtils.degToRad(introTarget.yaw + PLANET_YAW_OFFSET_DEG);
     const START_YAW = END_YAW + Math.PI;
-    const START_ZOOM = 8.2;
-    const END_ZOOM = 0.78;
-    const START_TILT = THREE.MathUtils.degToRad(0.0);
+    const ORIGINAL_START_ZOOM = 8.2;
+    const END_ZOOM = 0.66;
+    const ORIGINAL_START_TILT = THREE.MathUtils.degToRad(0.0);
     const END_TILT = THREE.MathUtils.degToRad(90 - introTarget.pitch);
+
+    // Arranca visualmente aprox. donde antes estaba al segundo 1.
+    const INTRO_START_PROGRESS = 0.228;
+    const START_ZOOM = THREE.MathUtils.lerp(
+      ORIGINAL_START_ZOOM,
+      END_ZOOM,
+      INTRO_START_PROGRESS
+    );
+    const START_TILT = THREE.MathUtils.lerp(
+      ORIGINAL_START_TILT,
+      END_TILT,
+      INTRO_START_PROGRESS
+    );
 
     loader.load(
       image,
       (texture) => {
         const currentRuntime = runtimeRef.current;
-        if (!currentRuntime || currentRuntime.disposed) {
+
+        if (
+          !currentRuntime ||
+          currentRuntime.disposed ||
+          currentRuntime !== runtime
+        ) {
           texture.dispose();
           return;
         }
 
-        currentRuntime.loadedTexture = texture;
-        currentRuntime.loadedTexture.colorSpace = THREE.SRGBColorSpace;
-        currentRuntime.loadedTexture.minFilter = THREE.LinearFilter;
-        currentRuntime.loadedTexture.magFilter = THREE.LinearFilter;
-        currentRuntime.loadedTexture.generateMipmaps = false;
-        currentRuntime.loadedTexture.flipY = false;
-        currentRuntime.loadedTexture.needsUpdate = true;
+        // Configuración común de la panorámica.
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.generateMipmaps = false;
 
-        currentRuntime.sphereTexture = currentRuntime.loadedTexture.clone();
-        currentRuntime.sphereTexture.colorSpace = THREE.SRGBColorSpace;
-        currentRuntime.sphereTexture.minFilter = THREE.LinearFilter;
-        currentRuntime.sphereTexture.magFilter = THREE.LinearFilter;
-        currentRuntime.sphereTexture.generateMipmaps = false;
-        currentRuntime.sphereTexture.flipY = true;
-        currentRuntime.sphereTexture.needsUpdate = true;
+        if (introEnabled) {
+          // El efecto planeta necesita una orientación distinta
+          // de la textura utilizada por la esfera inmersiva.
+          texture.flipY = false;
+          texture.needsUpdate = true;
 
-        uniforms.uTexture.value = currentRuntime.loadedTexture;
+          currentRuntime.loadedTexture = texture;
+
+          const sphereTexture = texture.clone();
+
+          sphereTexture.flipY = true;
+          sphereTexture.needsUpdate = true;
+
+          currentRuntime.sphereTexture = sphereTexture;
+
+          uniforms.uTexture.value = texture;
+        } else {
+          // Navegación normal: utilizar directamente la textura
+          // descargada, sin crear una segunda textura.
+          texture.flipY = true;
+          texture.needsUpdate = true;
+
+          currentRuntime.loadedTexture = null;
+          currentRuntime.sphereTexture = texture;
+        }
+
         sphereMaterial.map = currentRuntime.sphereTexture;
         sphereMaterial.needsUpdate = true;
 
@@ -901,6 +1191,12 @@ export default function Viewer360Core({
             introTarget.fov
           );
         }
+
+        window.requestAnimationFrame(() => {
+          if (!currentRuntime.disposed) {
+            onReadyRef.current?.();
+          }
+        });
       },
       undefined,
       (err) => {
@@ -911,6 +1207,14 @@ export default function Viewer360Core({
     const animate = (now: number) => {
       const currentRuntime = runtimeRef.current;
       if (!currentRuntime || currentRuntime.disposed) return;
+
+      // Conservar el motor y sus texturas, pero evitar
+      // renderizado continuo cuando el visor está oculto.
+      if (renderSuspendedRef.current) {
+        currentRuntime.frameId =
+          window.requestAnimationFrame(animate);
+        return;
+      }
 
       if (currentRuntime.mode === "loading") {
         currentRuntime.frameId = window.requestAnimationFrame(animate);
@@ -951,7 +1255,7 @@ export default function Viewer360Core({
           };
           currentRuntime.mode = "viewer";
           currentRuntime.interactionEnabled = false;
-          currentRuntime.viewerUnlockAt = now + 900;
+          currentRuntime.viewerUnlockAt = now + 120;
           emitView(true);
           renderViewer(
             currentRuntime,
@@ -974,6 +1278,67 @@ export default function Viewer360Core({
         return;
       }
 
+      if (currentRuntime.mode === "push-move") {
+        const rawT = clamp01(
+          (now - currentRuntime.pushStart) / PUSH_MOVE_MS
+        );
+        const t = easeInOutCubic(rawT);
+
+        const yawDelta = (() => {
+          let delta =
+            normalizeYaw(currentRuntime.pushTargetYaw) -
+            normalizeYaw(currentRuntime.pushStartYaw);
+
+          if (delta > 180) delta -= 360;
+          if (delta < -180) delta += 360;
+
+          return delta;
+        })();
+
+        const nextYaw = normalizeYaw(
+          currentRuntime.pushStartYaw + yawDelta * t
+        );
+
+        const nextPitch = THREE.MathUtils.lerp(
+          currentRuntime.pushStartPitch,
+          currentRuntime.pushTargetPitch,
+          t
+        );
+
+        const nextFov = THREE.MathUtils.lerp(
+          currentRuntime.pushStartFov,
+          PUSH_END_FOV,
+          t
+        );
+
+        liveViewRef.current = {
+          yaw: nextYaw,
+          pitch: nextPitch,
+          fov: nextFov,
+        };
+
+        renderViewer(
+          currentRuntime,
+          nextYaw,
+          nextPitch,
+          nextFov
+        );
+
+        if (rawT >= 1) {
+          const targetSceneId = currentRuntime.pushTargetSceneId;
+
+          currentRuntime.pushTargetSceneId = undefined;
+
+          if (targetSceneId) {
+            onHotspotClickRef.current?.(targetSceneId);
+          }
+        }
+
+        currentRuntime.frameId =
+          window.requestAnimationFrame(animate);
+        return;
+      }
+
       if (!currentRuntime.interactionEnabled && now >= currentRuntime.viewerUnlockAt) {
         currentRuntime.interactionEnabled = !!interactiveRef.current;
       }
@@ -989,6 +1354,11 @@ export default function Viewer360Core({
       if (!currentRuntime) return;
 
       currentRuntime.disposed = true;
+
+      activeTouches.clear();
+      pinchStartDistance = 0;
+      gestureHadPinch = false;
+
       window.cancelAnimationFrame(currentRuntime.frameId);
 
       if (resizeHandler) window.removeEventListener("resize", resizeHandler);
@@ -998,9 +1368,6 @@ export default function Viewer360Core({
 
       if (pointerDownHandler) {
         renderer.domElement.removeEventListener("pointerdown", pointerDownHandler);
-      }
-      if (pointerMoveHandler) {
-        renderer.domElement.removeEventListener("pointermove", pointerMoveHandler);
       }
       if (wheelHandler) {
         renderer.domElement.removeEventListener("wheel", wheelHandler);
@@ -1014,11 +1381,10 @@ export default function Viewer360Core({
       currentRuntime.shaderMaterial.dispose();
       currentRuntime.sphereGeometry.dispose();
 
-      if (currentRuntime.sphereMaterial.map) {
-        currentRuntime.sphereMaterial.map.dispose();
-      }
+      currentRuntime.sphereMaterial.map = null;
       currentRuntime.sphereMaterial.dispose();
 
+      // Cada textura se libera una sola vez.
       currentRuntime.loadedTexture?.dispose();
       currentRuntime.sphereTexture?.dispose();
 
@@ -1034,12 +1400,12 @@ export default function Viewer360Core({
 
   return (
     <div data-pem-engagement="VIEWER360" className="absolute inset-0 overflow-hidden bg-black">
-      <div data-pem-engagement="VIEWER360" ref={rootRef} className="absolute inset-0" />
+      <div ref={rootRef} className="absolute inset-0" />
       {editable ? (
-        <div data-pem-engagement="VIEWER360" className="pointer-events-none absolute inset-0 z-10">
-          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-8 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
-          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
-          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/90 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.45)]" />
+        <div className="pointer-events-none absolute inset-0 z-10">
+          <div className="absolute left-1/2 top-1/2 h-8 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
+          <div className="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
+          <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/90 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.45)]" />
         </div>
       ) : null}
     </div>
