@@ -5,6 +5,7 @@ type UploadFolder = "cover" | "gallery" | "scenes360" | "video";
 type Params = {
   form: AdminPropertyInput;
   selectedId: string;
+  studioPropertyId?: string;
   slugify: (v: string) => string;
   setUploadingCover: (v: boolean) => void;
   setUploadingGallery: (v: boolean) => void;
@@ -63,6 +64,7 @@ async function normalizeImageInBrowser(file: File) {
 export function useAdminUploads({
   form,
   selectedId,
+  studioPropertyId,
   slugify,
   setUploadingCover,
   setUploadingGallery,
@@ -89,7 +91,11 @@ export function useAdminUploads({
 
       setMessage("Preparando subida directa a R2...");
 
-      const presignRes = await fetch("/api/admin/upload/presign", {
+      const endpoint = studioPropertyId
+        ? `/api/broker/properties/${encodeURIComponent(studioPropertyId)}/upload/presign`
+        : "/api/admin/upload/presign";
+
+      const presignRes = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -98,6 +104,7 @@ export function useAdminUploads({
           fileName: uploadFile.name,
           contentType,
           kind: folder,
+          size: uploadFile.size,
         }),
       });
 

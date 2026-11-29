@@ -4,6 +4,7 @@ type Props = {
   src: string;
   poster?: string;
   className?: string;
+  onPlaybackStart?: () => void;
 };
 
 function getYouTubeEmbed(url: string): string | null {
@@ -28,14 +29,19 @@ function getYouTubeEmbed(url: string): string | null {
   }
 }
 
-export default function VideoPlayer({ src, poster, className = "" }: Props) {
+export default function VideoPlayer({
+  src,
+  poster,
+  className = "",
+  onPlaybackStart,
+}: Props) {
   if (!src) return null;
 
   const youtubeEmbed = getYouTubeEmbed(src);
 
   if (youtubeEmbed) {
     return (
-      <iframe
+      <iframe data-pem-engagement="VIDEO"
         src={youtubeEmbed}
         title="YouTube video player"
         className={className || "aspect-video w-full rounded-2xl"}
@@ -47,12 +53,22 @@ export default function VideoPlayer({ src, poster, className = "" }: Props) {
   }
 
   return (
-    <video
+    <video data-pem-engagement="VIDEO"
       src={src}
       poster={poster || undefined}
       controls
       playsInline
       preload="metadata"
+      onPlaying={(event) => {
+        if (
+          event.nativeEvent.isTrusted &&
+          !event.currentTarget.autoplay &&
+          !event.currentTarget.paused &&
+          !event.currentTarget.ended
+        ) {
+          onPlaybackStart?.();
+        }
+      }}
       className={className || "h-full w-full rounded-2xl object-cover"}
     >
       Tu navegador no soporta video HTML5.

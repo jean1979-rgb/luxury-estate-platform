@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Viewer360Core from "./Viewer360Core";
+import { use360Intelligence, type Intelligence360Asset } from "@/lib/intelligence/viewer360-tracking";
 import Viewer360FullscreenShell from "./Viewer360FullscreenShell";
 import type {
   Viewer360FullscreenState,
@@ -15,13 +16,16 @@ type Viewer360StageProps = {
   scenes: Viewer360Scene[];
   initialIndex?: number;
   className?: string;
+  intelligenceAsset?: Intelligence360Asset;
 };
 
 export default function Viewer360Stage({
   scenes,
   initialIndex = 0,
   className = "",
+  intelligenceAsset,
 }: Viewer360StageProps) {
+  const capture360 = use360Intelligence(intelligenceAsset);
   const safeScenes = useMemo(
     () => (Array.isArray(scenes) ? scenes.filter((scene) => scene?.image) : []),
     [scenes]
@@ -42,6 +46,7 @@ export default function Viewer360Stage({
   function openFullscreen() {
     const rect = cardRef.current?.getBoundingClientRect();
     if (!rect || !current) return;
+    capture360("OPEN");
 
     setOriginRect({
       top: rect.top,
@@ -68,8 +73,9 @@ export default function Viewer360Stage({
     setMode("inline");
   }
 
-  function jumpTo(nextIndex: number) {
+  function jumpTo(nextIndex: number, action: "NAVIGATE" | "HOTSPOT" = "NAVIGATE") {
     if (!safeScenes[nextIndex]) return;
+    capture360(action, safeScenes[nextIndex].id, current?.id);
     setIndex(nextIndex);
   }
 
@@ -87,7 +93,7 @@ export default function Viewer360Stage({
     if (!targetSceneId) return;
     const nextIndex = safeScenes.findIndex((scene) => scene.id === targetSceneId);
     if (nextIndex === -1) return;
-    jumpTo(nextIndex);
+    jumpTo(nextIndex, "HOTSPOT");
   }
 
   if (!current) return null;
@@ -108,6 +114,7 @@ export default function Viewer360Stage({
               hotspots={current.hotspots || []}
               interactive={true}
               introEnabled={false}
+              onIntelligenceInteraction={(action) => capture360(action)}
             />
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
@@ -177,6 +184,7 @@ export default function Viewer360Stage({
             hotspots={current.hotspots || []}
             interactive={true}
             introEnabled={true}
+            onIntelligenceInteraction={(action) => capture360(action)}
             onHotspotClick={handleHotspotSceneChange}
           />
 

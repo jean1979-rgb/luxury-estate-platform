@@ -1,3 +1,5 @@
+import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
+import IntelligenceConsent from "@/components/intelligence/IntelligenceConsent";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -102,6 +104,15 @@ export default async function PublicDestinationPage({
 
   return (
     <main className="min-h-screen bg-black px-6 py-12 text-white md:px-10">
+      {!isAcapulco && (
+        <>
+          <IntelligenceConsent />
+          <IntelligencePageTracker
+            pageKind="DESTINATION"
+            category="REAL_ESTATE"
+          />
+        </>
+      )}
       <div className="mx-auto max-w-[1680px]">
         <div className="flex flex-wrap items-center gap-3">
           <Link

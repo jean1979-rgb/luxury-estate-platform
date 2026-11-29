@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { ModuleAccessError } from "@/lib/modules/access";
+import {
+  requireRealEstateActor,
+  requireRealEstatePublishAccess,
+} from "@/lib/modules/real-estate-access";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -54,14 +58,10 @@ function asOptionalString(value: unknown): string | null {
 
 export async function POST() {
   try {
-    const session = await auth();
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ ok: false }, { status: 401 });
-    }
+    const actor = await requireRealEstateActor();
 
     const broker = await prisma.brokerProfile.findUnique({
-      where: { userId: session.user.id },
+      where: { userId: actor.id },
     });
 
     if (!broker?.tokkoApiKey || !broker.tokkoEnabled) {
@@ -78,6 +78,7 @@ export async function POST() {
 
     let updated = 0;
     let skipped = 0;
+    let skippedPublication = 0;
 
     for (const raw of items) {
       const extId = raw.id != null ? String(raw.id) : "";
@@ -89,7 +90,7 @@ export async function POST() {
 
       const existing = await prisma.brokerProperty.findFirst({
         where: {
-          ownerBrokerId: session.user.id,
+          ownerBrokerId: actor.id,
           sourceExternalId: extId,
         },
       });
@@ -99,11 +100,33 @@ export async function POST() {
         continue;
       }
 
+      if (existing.published) {
+        try {
+          await requireRealEstatePublishAccess(actor.id);
+        } catch (error) {
+          if (
+            error instanceof ModuleAccessError &&
+            error.status === 403
+          ) {
+            skipped++;
+            skippedPublication++;
+            continue;
+          }
+
+          throw error;
+        }
+      }
+
       const gallery =
         raw.photos?.map((p) => p.image || p.url).filter((value): value is string => Boolean(value)) ?? [];
 
-      await prisma.brokerProperty.update({
-        where: { id: existing.id },
+      const result = await prisma.brokerProperty.updateMany({
+        where: {
+          id: existing.id,
+          ownerBrokerId: actor.id,
+          published: existing.published,
+          updatedAt: existing.updatedAt,
+        },
         data: {
           title: raw.publication_title || raw.title || existing.title,
           description: raw.description || existing.description,
@@ -115,6 +138,11 @@ export async function POST() {
         },
       });
 
+      if (result.count !== 1) {
+        skipped++;
+        continue;
+      }
+
       updated++;
     }
 
@@ -123,8 +151,23 @@ export async function POST() {
       data: { tokkoLastSyncAt: new Date() },
     });
 
-    return NextResponse.json({ ok: true, updated, skipped });
-  } catch {
+    return NextResponse.json({
+      ok: true,
+      updated,
+      skipped,
+      skippedPublication,
+    });
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return NextResponse.json(
+        { ok: false, message: "Acceso inmobiliario no autorizado." },
+        {
+          status: error.status,
+          headers: { "Cache-Control": "private, no-store" },
+        }
+      );
+    }
+
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

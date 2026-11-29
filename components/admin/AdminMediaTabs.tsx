@@ -16,6 +16,7 @@ import AdminVideoTab from "@/components/admin/AdminVideoTab";
 type MediaTabKey = "cover" | "photos" | "scenes360" | "video";
 
 type Props = {
+  studioPropertyId?: string;
   form: AdminPropertyInput;
   uploadingCover: boolean;
   uploadingGallery: boolean;
@@ -35,7 +36,7 @@ type Props = {
   onAddHotspot: (sceneIndex: number, coords: { pitch: number; yaw: number }) => void;
   onUpdateHotspot: (sceneIndex: number, hotspotIndex: number, patch: Partial<AdminHotspot>) => void;
   onRemoveHotspot: (sceneIndex: number, hotspotIndex: number) => void;
-  onUploadVideo: (file: File) => Promise<void> | void;
+  onUploadVideo?: (file: File) => Promise<void> | void;
   onSave: () => void;
   saving: boolean;
   yawToPercent: (yaw: number) => number;
@@ -89,6 +90,7 @@ const HOTSPOT_TYPE_OPTIONS: Array<{ value: AdminHotspotType; label: string }> = 
 ];
 
 export default function AdminMediaTabs({
+  studioPropertyId,
   form,
   uploadingCover,
   uploadingGallery,
@@ -116,8 +118,14 @@ export default function AdminMediaTabs({
 }: Props) {
   const [activeTab, setActiveTab] = useState<MediaTabKey>("cover");
 
-  const gallery = Array.isArray(form.gallery) ? form.gallery : [];
-  const scenes360 = Array.isArray(form.scenes360) ? form.scenes360 : [];
+  const gallery = useMemo(
+    () => Array.isArray(form.gallery) ? form.gallery : [],
+    [form.gallery]
+  );
+  const scenes360 = useMemo(
+    () => Array.isArray(form.scenes360) ? form.scenes360 : [],
+    [form.scenes360]
+  );
 
   const stats = useMemo(
     () => ({
@@ -249,6 +257,7 @@ export default function AdminMediaTabs({
 
       {activeTab === "video" ? (
         <AdminVideoTab
+          studioPropertyId={studioPropertyId}
           videoUrl={form.videoUrl}
           videoPoster={form.videoPoster}
           videoType={form.videoType}

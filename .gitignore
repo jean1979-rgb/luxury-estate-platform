@@ -41,3 +41,6 @@ public/uploads/
 *.mp4
 *.mov
 .env*.local
+
+# macOS
+.DS_Store

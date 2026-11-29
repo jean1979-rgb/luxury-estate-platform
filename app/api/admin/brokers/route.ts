@@ -3,8 +3,32 @@ export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import {
+  requireModuleActor,
+  ModuleAccessError,
+} from "@/lib/modules/access";
 
 export async function GET() {
+  try {
+    const actor = await requireModuleActor();
+
+    if (actor.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Acceso administrativo requerido." },
+        { status: 403 }
+      );
+    }
+  } catch (error) {
+    return NextResponse.json(
+      { error: "Acceso no autorizado." },
+      {
+        status: error instanceof ModuleAccessError
+          ? error.status
+          : 503,
+      }
+    );
+  }
+
   try {
     const users = await prisma.user.findMany({
       where: {
@@ -12,6 +36,13 @@ export async function GET() {
       },
       include: {
         brokerProfile: true,
+        moduleAccesses: {
+          select: {
+            category: true,
+            status: true,
+            canPublish: true,
+          },
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -19,7 +50,7 @@ export async function GET() {
     });
 
     const propertyCounts = await Promise.all(
-      users.map(async (user: any) => {
+      users.map(async (user) => {
         const count = await prisma.brokerProperty.count({
           where: { ownerBrokerId: user.id },
         });
@@ -30,7 +61,7 @@ export async function GET() {
 
     const countMap = new Map(propertyCounts);
 
-    const items = users.map((user: any) => ({
+    const items = users.map((user) => ({
       id: user.id,
       name: user.name,
       email: user.email,
@@ -40,6 +71,7 @@ export async function GET() {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       propertyCount: countMap.get(user.id) ?? 0,
+      moduleAccesses: user.moduleAccesses,
       brokerProfile: user.brokerProfile
         ? {
             id: user.brokerProfile.id,
@@ -57,7 +89,9 @@ export async function GET() {
         : null,
     }));
 
-    return NextResponse.json(items);
+    return NextResponse.json(items, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("GET /api/admin/brokers", error);
     return NextResponse.json(

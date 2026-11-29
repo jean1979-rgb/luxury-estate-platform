@@ -28,6 +28,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) return null;
 
+        // MODULE_ACCOUNT_LOGIN_GUARD
+        if (user.status !== "ACTIVE") {
+          return null;
+        }
+
+        if (user.role !== "ADMIN" && user.role !== "BROKER") {
+          return null;
+        }
+
+        if (user.role === "BROKER" && !user.emailVerified) {
+          return null;
+        }
+
         return {
           id: user.id,
           name: user.name,

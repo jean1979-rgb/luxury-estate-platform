@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 type RequestRow = {
   id: string;
@@ -15,125 +16,208 @@ type RequestRow = {
   createdAt: string;
 };
 
-export default function AdminBrokerRequestsPage() {
-  const [items, setItems] = useState<RequestRow[]>([]);
+const statusLabels: Record<string, string> = {
+  PENDING: "Pendiente historica",
+  APPROVED: "Aprobada",
+  REJECTED: "Rechazada",
+};
+
+export default function BrokerRequestsPage() {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-neutral-400">Consultando historial...</p>}>
+      <BrokerRequestsContent />
+    </Suspense>
+  );
+}
+
+function BrokerRequestsContent() {
+  const [allItems, setItems] = useState<RequestRow[]>([]);
+  const searchParams = useSearchParams();
+  const pendingOnly = searchParams.get("status") === "PENDING";
+  const items = pendingOnly
+    ? allItems.filter(item => item.status === "PENDING")
+    : allItems;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function load() {
-    try {
-      setLoading(true);
-      setError("");
-      const res = await fetch("/api/admin/broker-requests", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "No se pudieron cargar solicitudes");
-      setItems(Array.isArray(data.items) ? data.items : []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error cargando solicitudes");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function updateRequest(id: string, action: "approve" | "reject") {
-    try {
-      const res = await fetch(`/api/admin/broker-requests/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "No se pudo actualizar");
-
-      await load();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Error actualizando solicitud");
-    }
-  }
-
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+
+    async function loadHistory() {
+      try {
+        const response = await fetch(
+          "/api/admin/broker-requests",
+          {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("No fue posible consultar el historial.");
+        }
+
+        const data = await response.json();
+
+        const rows = Array.isArray(data)
+          ? data
+          : data.items ?? data.requests;
+
+        if (!Array.isArray(rows)) {
+          throw new Error("Formato de historial no reconocido.");
+        }
+
+        if (!controller.signal.aborted) {
+          setItems(rows);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setError("No fue posible consultar el historial.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadHistory();
+
+    return () => controller.abort();
   }, []);
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-white">
-      <div className="mx-auto max-w-7xl px-6 py-10">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">Admin</p>
-            <h1 className="mt-2 text-3xl font-light tracking-[0.08em]">Solicitudes broker</h1>
-            <p className="mt-3 text-sm text-white/55">
-              Tracking de interesados antes de crear cuenta en la plataforma.
-            </p>
-          </div>
+    <main className="mx-auto max-w-7xl space-y-6 p-4 md:p-8 text-neutral-100">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-[#C5A572]">
+            Private Estates Mexico
+          </p>
 
-          <Link href="/admin/brokers" className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
-            Volver a brokers
-          </Link>
+          <h1 className="mt-2 text-2xl font-semibold">
+            Historial de solicitudes
+          </h1>
+
+          <p className="mt-2 text-sm text-neutral-400">
+            Registro anterior de solicitudes de acceso.
+          </p>
         </div>
 
-        {loading ? (
-          <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-white/60">
-            Cargando solicitudes...
-          </div>
-        ) : error ? (
-          <div className="rounded-3xl border border-red-500/20 bg-red-500/10 p-6 text-red-200">
-            {error}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-white/50">
-            No hay solicitudes todavía.
-          </div>
-        ) : (
-          <div className="grid gap-4">
-            {items.map((item) => (
-              <section key={item.id} className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-                <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h2 className="text-xl font-light">{item.name}</h2>
-                      <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-white/60">
-                        {item.status}
-                      </span>
-                    </div>
+        <Link
+          href="/admin/brokers"
+          className="rounded-lg border border-[#C5A572]/40 px-4 py-2 text-sm text-[#C5A572]"
+        >
+          Administrar cuentas
+        </Link>
+      </header>
 
-                    <div className="mt-4 grid gap-2 text-sm text-white/60 md:grid-cols-2">
-                      <p><span className="text-white/35">Email:</span> {item.email}</p>
-                      <p><span className="text-white/35">Teléfono:</span> {item.phone || "—"}</p>
-                      <p><span className="text-white/35">Firma:</span> {item.businessName || "—"}</p>
-                      <p><span className="text-white/35">Ciudad:</span> {item.city || "—"}</p>
-                    </div>
+      <section className="rounded-xl border border-[#C5A572]/30 bg-neutral-900 p-5">
+        <p className="text-sm font-medium text-[#C5A572]">
+          Archivo historico - Solo lectura
+        </p>
 
-                    {item.message && (
-                      <p className="mt-4 max-w-3xl text-sm leading-6 text-white/55">{item.message}</p>
-                    )}
-                  </div>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-400">
+          Las solicitudes anteriores se conservan para consulta.
+          El registro de nuevos usuarios se realiza mediante
+          registro directo, verificacion de correo y
+          autorizacion administrativa.
+        </p>
+      </section>
 
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={item.status !== "PENDING"}
-                      onClick={() => updateRequest(item.id, "approve")}
-                      className="rounded-2xl bg-white px-4 py-3 text-sm text-black disabled:opacity-40"
-                    >
-                      Aprobar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={item.status !== "PENDING"}
-                      onClick={() => updateRequest(item.id, "reject")}
-                      className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200 disabled:opacity-40"
-                    >
-                      Rechazar
-                    </button>
-                  </div>
+      {loading && (
+        <p className="text-sm text-neutral-400">
+          Consultando historial...
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="rounded-lg border border-red-900 p-4 text-sm text-red-400">
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && (
+        <section className="space-y-4">
+          <p className="text-sm text-neutral-400">
+            {items.length} solicitudes históricas {pendingOnly ? "pendientes" : ""}
+          </p>
+
+          {pendingOnly && (
+            <Link
+              href="/admin/broker-requests"
+              className="text-sm text-[#C5A572] hover:underline"
+            >
+              Ver todas las solicitudes
+            </Link>
+          )}
+
+          {items.length === 0 && (
+            <div className="rounded-xl border border-neutral-800 p-8 text-center text-neutral-400">
+              No existen solicitudes historicas.
+            </div>
+          )}
+
+          {items.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-xl border border-neutral-800 bg-neutral-900 p-5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-semibold">
+                    {item.name}
+                  </h2>
+
+                  <p className="mt-1 break-all text-sm text-neutral-400">
+                    {item.email}
+                  </p>
                 </div>
-              </section>
-            ))}
-          </div>
-        )}
-      </div>
+
+                <span className="rounded-full border border-neutral-700 px-3 py-1 text-xs text-neutral-300">
+                  {statusLabels[item.status] ?? item.status}
+                </span>
+              </div>
+
+              <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <dt className="text-neutral-500">Empresa</dt>
+                  <dd>{item.businessName || "Sin registro"}</dd>
+                </div>
+
+                <div>
+                  <dt className="text-neutral-500">Telefono</dt>
+                  <dd>{item.phone || "Sin registro"}</dd>
+                </div>
+
+                <div>
+                  <dt className="text-neutral-500">Ciudad</dt>
+                  <dd>{item.city || "Sin registro"}</dd>
+                </div>
+
+                <div>
+                  <dt className="text-neutral-500">Fecha</dt>
+                  <dd>
+                    {new Date(item.createdAt).toLocaleDateString("es-MX")}
+                  </dd>
+                </div>
+              </dl>
+
+              {item.message && (
+                <div className="mt-4 border-t border-neutral-800 pt-4">
+                  <p className="text-xs text-neutral-500">
+                    Mensaje original
+                  </p>
+
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-neutral-300">
+                    {item.message}
+                  </p>
+                </div>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
     </main>
   );
 }

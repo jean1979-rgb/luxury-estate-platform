@@ -34,8 +34,13 @@ model User {
   updatedAt    DateTime @updatedAt
 
   brokerProfile BrokerProfile?
+  listings Listing[]
   emailVerificationTokens EmailVerificationToken[]
+
+  moduleAccesses UserModuleAccess[] @relation("UserModuleOwner")
+  reviewedModuleAccesses UserModuleAccess[] @relation("UserModuleReviewer")
 }
+
 
 model BrokerProfile {
   id              String    @id @default(cuid())
@@ -56,6 +61,7 @@ model BrokerProfile {
 }
 
 model BrokerProperty {
+  intelligenceEvents IntelligenceEvent[]
   zoneSlug   String?
   zoneLabel  String?
   id                String             @id @default(cuid())
@@ -313,3 +319,274 @@ model EmailVerificationToken {
   @@index([userId])
 }
 
+model Listing {
+  intelligenceEvents IntelligenceEvent[]
+  id             String   @id @default(cuid())
+  ownerId        String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category       String
+  title          String
+  slug           String
+  description    String?
+  price          String?
+  currency       String   @default("MXN")
+  location       String?
+  coverImage     String?
+  gallery        Json?
+  specifications Json?
+  status         String   @default("DRAFT")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([ownerId, slug])
+  @@index([ownerId])
+  @@index([category, status])
+}
+
+
+/// STATE CONCIERGE - CONTACTOS
+
+model ConciergeContact {
+  intelligenceLinks IntelligenceContactLink[]
+  id                 String   @id @default(cuid())
+  fullName           String
+  email              String?
+  phone              String?
+  country            String?
+  preferredLanguage  String   @default("es")
+  preferredChannel   String?
+  consentAt          DateTime?
+  consentVersion     String?
+  marketingConsent   Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  inquiries          ConciergeInquiry[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([createdAt])
+}
+
+/// STATE CONCIERGE - SOLICITUDES
+
+model ConciergeInquiry {
+  identityChallenges ConciergeIdentityChallenge[]
+  matchingPreferences Json?
+
+  intelligenceLinks IntelligenceContactLink[]
+  id                 String   @id @default(cuid())
+
+  contactId          String
+  contact            ConciergeContact @relation(fields: [contactId], references: [id], onDelete: Restrict)
+
+  category           String
+  propertyId         String?
+  listingId          String?
+  assetTitle         String
+  assetUrl           String?
+
+  source             String   @default("WEBSITE")
+  intent             String   @default("INFORMATION")
+  status             String   @default("NEW")
+  priority           String   @default("NORMAL")
+
+  message            String?
+  assignedUserId     String?
+  nextFollowUpAt     DateTime?
+  lastContactAt      DateTime?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  activities         ConciergeActivity[]
+  opportunities      ConciergeOpportunity[]
+
+  @@index([contactId])
+  @@index([category, status])
+  @@index([assignedUserId, status])
+  @@index([propertyId])
+  @@index([listingId])
+  @@index([nextFollowUpAt])
+  @@index([createdAt])
+}
+
+/// STATE CONCIERGE - ACTIVIDADES
+
+model ConciergeActivity {
+  id                 String   @id @default(cuid())
+
+  inquiryId          String
+  inquiry            ConciergeInquiry @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+
+  type               String
+  subject            String?
+  body               String?
+  createdByUserId    String?
+
+  scheduledAt        DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([inquiryId, createdAt])
+  @@index([createdByUserId])
+  @@index([scheduledAt, completedAt])
+}
+
+/// STATE CONCIERGE - OPORTUNIDADES
+
+model ConciergeOpportunity {
+  id                 String   @id @default(cuid())
+
+  inquiryId          String
+  inquiry            ConciergeInquiry @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+
+  title              String
+  stage              String   @default("QUALIFICATION")
+
+  estimatedValue     Decimal? @db.Decimal(20, 2)
+  currency           String   @default("MXN")
+  probability        Int      @default(0)
+
+  expectedCloseAt    DateTime?
+  closedAt           DateTime?
+  assignedUserId     String?
+
+  notes              String?
+  lostReason         String?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([inquiryId])
+  @@index([stage])
+  @@index([assignedUserId, stage])
+  @@index([expectedCloseAt])
+}
+
+model UserModuleAccess {
+  id              String   @id @default(cuid())
+  userId          String
+  category        String
+  status          String   @default("PENDING")
+  canPublish      Boolean  @default(false)
+
+  requestMessage  String?
+  reviewMessage   String?
+  reviewedById    String?
+
+  requestedAt     DateTime @default(now())
+  reviewedAt      DateTime?
+  activatedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation("UserModuleOwner", fields: [userId], references: [id], onDelete: Cascade)
+
+  reviewedBy User? @relation("UserModuleReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, category])
+  @@index([userId, status])
+  @@index([category, status])
+  @@index([status, requestedAt])
+  @@index([reviewedById])
+}
+
+// PRIVATE ESTATES INTELLIGENCE
+
+model IntelligenceVisitor {
+  identityChallenges ConciergeIdentityChallenge[]
+  id             String   @id @default(cuid())
+  tokenHash      String   @unique
+  consentVersion String
+  consentedAt    DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+
+  sessions     IntelligenceSession[]
+  contactLinks IntelligenceContactLink[]
+
+  @@index([lastSeenAt])
+  @@index([revokedAt])
+}
+
+model IntelligenceSession {
+  id             String   @id @default(cuid())
+  visitorId      String
+  startedAt      DateTime @default(now())
+  lastActivityAt DateTime @default(now())
+  endedAt        DateTime?
+  landingPath    String?
+  referrerHost   String?
+
+  visitor IntelligenceVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  events  IntelligenceEvent[]
+
+  @@index([visitorId, startedAt])
+  @@index([lastActivityAt])
+}
+
+model IntelligenceEvent {
+  id         String   @id @default(cuid())
+  eventId    String   @unique
+  sessionId  String
+  category   String?
+  propertyId String?
+  listingId  String?
+  type       String
+  occurredAt DateTime
+  receivedAt DateTime @default(now())
+  metadata   Json?
+
+  session  IntelligenceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  property BrokerProperty? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  listing  Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, occurredAt])
+  @@index([category, type, occurredAt])
+  @@index([propertyId, type, occurredAt])
+  @@index([listingId, type, occurredAt])
+  @@index([type, occurredAt])
+  @@index([receivedAt])
+}
+
+model IntelligenceContactLink {
+  id         String   @id @default(cuid())
+  visitorId  String
+  contactId  String
+  inquiryId  String
+  evidence   String
+  status     String   @default("ACTIVE")
+  linkedAt   DateTime @default(now())
+  revokedAt  DateTime?
+
+  visitor IntelligenceVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  contact ConciergeContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  inquiry ConciergeInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@unique([visitorId, inquiryId])
+  @@index([visitorId, status])
+  @@index([contactId, status])
+  @@index([inquiryId, status])
+}
+
+
+model ConciergeIdentityChallenge {
+  id             String    @id @default(cuid())
+  inquiryId      String    @unique
+  visitorId      String
+  tokenHash      String    @unique
+  emailHash      String
+  consentVersion String
+  createdAt      DateTime  @default(now())
+  expiresAt      DateTime
+  consumedAt     DateTime?
+
+  inquiry ConciergeInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  visitor IntelligenceVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+
+  @@index([visitorId])
+  @@index([expiresAt])
+}

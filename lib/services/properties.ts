@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
+import { requireRealEstatePublishAccess } from "@/lib/modules/real-estate-access";
 
 type PropertyUpdateInput = Record<string, unknown>;
 
@@ -48,7 +49,11 @@ async function getBrokerContext(userId: string) {
     include: { brokerProfile: true },
   });
 
-  if (!user) return null;
+  if (
+    !user ||
+    user.status !== "ACTIVE" ||
+    (user.role !== "ADMIN" && user.role !== "BROKER")
+  ) return null;
 
   return {
     user,
@@ -82,8 +87,15 @@ export async function deleteBrokerProperty(userId: string, id: string) {
 
 export async function updateBrokerProperty(userId: string, id: string, body: PropertyUpdateInput, authRole?: string) {
   const ctx = await getBrokerContext(userId);
-  const isAdminOverride = authRole === "ADMIN";
-  const effectiveIsAdmin = Boolean(isAdminOverride || ctx?.isAdmin);
+  if (!ctx) {
+    throw new Error("BROKER_NOT_FOUND");
+  }
+
+  if (authRole !== undefined && authRole !== ctx.user.role) {
+    throw new Error("ACTOR_ROLE_CHANGED");
+  }
+
+  const effectiveIsAdmin = ctx.isAdmin;
 
   if (!effectiveIsAdmin && (!ctx || !ctx.profile)) {
     throw new Error("BROKER_NOT_FOUND");
@@ -127,7 +139,13 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
   const areaTotal = asOptionalFloat(body.areaTotal);
 
   const featured = asBoolean(body.featured);
-  const published = asBoolean(body.published);
+  const published = body.published === undefined
+    ? existing.published
+    : asBoolean(body.published);
+
+  if (published) {
+    await requireRealEstatePublishAccess(userId);
+  }
   const luxuryScore = asOptionalInt(body.luxuryScore) ?? existing.luxuryScore ?? 85;
   const pemFactors: Prisma.InputJsonObject =
     asJsonObject(body.pemFactors) ?? asJsonObject(existing.pemFactors) ?? {};

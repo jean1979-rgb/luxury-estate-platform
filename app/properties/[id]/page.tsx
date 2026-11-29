@@ -1,3 +1,4 @@
+import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
 export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -8,7 +9,9 @@ import PropertyFacts from "@/components/PropertyFacts";
 import PropertyStory from "@/components/PropertyStory";
 import Viewer360Carousel from "@/components/Viewer360Carousel";
 import PropertyVideoTeaser from "@/components/PropertyVideoTeaser";
+import PropertyVideoIntelligence from "@/components/intelligence/PropertyVideoIntelligence";
 import ContactCTA from "@/components/ContactCTA";
+import PublicConciergeInquiry from "@/components/concierge/PublicConciergeInquiry";
 import { prisma } from "@/lib/prisma";
 import { getPublicPartners } from "@/lib/public-partners";
 import { getPublicExperiences } from "@/lib/public-experiences";
@@ -197,6 +200,16 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
   return (
     <>
+      <IntelligencePageTracker
+        pageKind="ASSET"
+        category="REAL_ESTATE"
+        propertyId={property.id}
+      />
+      <PropertyVideoIntelligence
+        key={property.id}
+        propertyId={property.id}
+        videoAvailable={Boolean(property.videoUrl?.trim())}
+      >
       <PropertyVideoTeaser
         propertyId={property.id}
         title={property.title}
@@ -215,10 +228,10 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
         <div className="absolute left-4 top-5 z-20 md:left-10">
           <Link
-            href="/acapulco"
+            href="/real-estate"
             className="text-sm text-white/70 transition hover:text-white"
           >
-            ← Volver
+            ← Volver a Real Estate
           </Link>
         </div>
 
@@ -340,7 +353,14 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             </p>
 
             <div className="mt-6">
-              <Gallery images={gallery} title={property.title} />
+              <Gallery
+                images={gallery}
+                title={property.title}
+                intelligenceAsset={{
+                  category: "REAL_ESTATE",
+                  propertyId: property.id,
+                }}
+              />
             </div>
           </div>
 
@@ -363,6 +383,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
           {scenes360.length > 0 || property.videoUrl ? (
             <Viewer360Carousel
+              intelligenceAsset={{ category: "REAL_ESTATE", propertyId: property.id }}
               scenes={scenes360}
               videoUrl={property.videoUrl ?? ""}
               videoPoster={property.videoPoster ?? safeCoverImage}
@@ -393,6 +414,14 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           </div>
 
           <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6">
+            <PublicConciergeInquiry
+              asset={{
+                category: "REAL_ESTATE",
+                propertyId: property.id,
+              }}
+              assetTitle={property.title}
+            />
+
             <ContactCTA
               title={property.title}
               location={safeLocation}
@@ -403,6 +432,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
         </aside>
       </section>
     </main>
+      </PropertyVideoIntelligence>
     </>
   );
 }

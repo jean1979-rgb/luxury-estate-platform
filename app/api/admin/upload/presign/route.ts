@@ -1,3 +1,4 @@
+import { readR2Variable } from "@/lib/storage/r2-config";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -22,11 +23,11 @@ function buildKey(kind: string, fileName: string) {
 
 export async function POST(req: Request) {
   try {
-    const accountId = process.env.R2_ACCOUNT_ID;
-    const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-    const bucket = process.env.R2_BUCKET;
-    const publicUrl = process.env.R2_PUBLIC_URL;
+    const accountId = readR2Variable("R2_ACCOUNT_ID");
+    const accessKeyId = readR2Variable("R2_ACCESS_KEY_ID");
+    const secretAccessKey = readR2Variable("R2_SECRET_ACCESS_KEY");
+    const bucket = readR2Variable("R2_BUCKET");
+    const publicUrl = readR2Variable("R2_PUBLIC_URL");
 
     if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicUrl) {
       return NextResponse.json(

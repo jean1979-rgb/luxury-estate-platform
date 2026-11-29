@@ -52,6 +52,7 @@ type Viewer360Props = {
   introEnabled?: boolean;
   transitionOnHotspot?: boolean;
   onReady?: () => void;
+  onIntelligenceInteraction?: (action: "ROTATE" | "ZOOM") => void;
 };
 
 export default function Viewer360({
@@ -65,6 +66,7 @@ export default function Viewer360({
   initialPitch = 0,
   onViewChange,
   onReady,
+  onIntelligenceInteraction,
 }: Viewer360Props) {
   return (
     <div
@@ -83,6 +85,7 @@ export default function Viewer360({
         initialPitch={initialPitch}
         onViewChange={onViewChange}
         onReady={onReady}
+        onIntelligenceInteraction={onIntelligenceInteraction}
       />
     </div>
   );

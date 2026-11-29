@@ -1,20 +1,44 @@
+import { ModuleAccessError } from "@/lib/modules/access";
+import {
+  requireRealEstateActor,
+  requireRealEstatePublishAccess,
+} from "@/lib/modules/real-estate-access";
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
 
 export async function GET() {
-  const session = await auth();
+  let actor: Awaited<ReturnType<typeof requireRealEstateActor>>;
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, message: "No autenticado." }, { status: 401 });
+  try {
+    actor = await requireRealEstateActor();
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return Response.json(
+        {
+          ok: false,
+          message: "Acceso inmobiliario no autorizado.",
+        },
+        {
+          status: error.status,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    throw error;
   }
 
+
+
   const items = await prisma.brokerProperty.findMany({
-    where: session.user.role === "ADMIN" ? {} : { ownerBrokerId: session.user.id },
+    where: actor.role === "ADMIN" ? {} : { ownerBrokerId: actor.id },
     orderBy: { updatedAt: "desc" },
     include: {
       sceneItems: {
@@ -128,14 +152,48 @@ export async function GET() {
 
 
 export async function POST(req: Request) {
-  const session = await auth();
+  let actor: Awaited<ReturnType<typeof requireRealEstateActor>>;
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, message: "No autenticado." }, { status: 401 });
+  try {
+    actor = await requireRealEstateActor();
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return Response.json(
+        {
+          ok: false,
+          message: "Acceso inmobiliario no autorizado.",
+        },
+        {
+          status: error.status,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    throw error;
   }
+
+
 
   try {
     const body = await req.json();
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      (
+        body.published !== undefined &&
+        typeof body.published !== "boolean"
+      )
+    ) {
+      return NextResponse.json(
+        { ok: false, message: "Datos de publicacion invalidos." },
+        { status: 400 }
+      );
+    }
 
     const { updateBrokerProperty } = await import("@/lib/services/properties");
 
@@ -145,7 +203,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, message: "ID requerido" }, { status: 400 });
     }
 
-    let updated = await updateBrokerProperty(session.user.id, id, body, session.user.role);
+    let updated = await updateBrokerProperty(actor.id, id, body, actor.role);
 
     if (!updated) {
       const existingById = await prisma.brokerProperty.findUnique({
@@ -158,12 +216,16 @@ export async function POST(req: Request) {
           {
             ok: false,
             message:
-              existingById.ownerBrokerId === session.user.id
+              existingById.ownerBrokerId === actor.id
                 ? "La propiedad ya existe pero no pudo actualizarse con el flujo actual."
                 : "Ya existe una propiedad con ese ID asignada a otro broker.",
           },
           { status: 409 }
         );
+      }
+
+      if (body.published === true) {
+        await requireRealEstatePublishAccess(actor.id);
       }
 
       let createSlugBase = slugify(String(body.slug || body.title || id).trim() || id);
@@ -175,7 +237,7 @@ export async function POST(req: Request) {
       while (
         await prisma.brokerProperty.findFirst({
           where: {
-            ownerBrokerId: session.user.id,
+            ownerBrokerId: actor.id,
             slug: createSlug,
           },
           select: { id: true },
@@ -188,7 +250,7 @@ export async function POST(req: Request) {
       updated = await prisma.brokerProperty.create({
         data: {
           id,
-          ownerBrokerId: session.user.id,
+          ownerBrokerId: actor.id,
           title: String(body.title || "Propiedad").trim() || "Propiedad",
           slug: createSlug,
           status: body.published ? "published" : "draft",
@@ -320,6 +382,16 @@ export async function POST(req: Request) {
       property: normalized,
     });
   } catch (err) {
+    if (err instanceof ModuleAccessError) {
+      return NextResponse.json(
+        { ok: false, message: err.message },
+        {
+          status: err.status,
+          headers: { "Cache-Control": "private, no-store" },
+        }
+      );
+    }
+
     return NextResponse.json({
       ok: false,
       message: err instanceof Error ? err.message : "Error inesperado",

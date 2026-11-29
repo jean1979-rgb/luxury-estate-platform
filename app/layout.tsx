@@ -1,3 +1,4 @@
+import PublicIntelligenceConsent from "@/components/intelligence/PublicIntelligenceConsent";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
@@ -18,7 +19,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>{children}
+        <PublicIntelligenceConsent />
+      </body>
     </html>
   );
 }

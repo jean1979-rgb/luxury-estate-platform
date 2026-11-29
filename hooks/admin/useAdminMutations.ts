@@ -134,13 +134,47 @@ export function useAdminMutations({
 
     const saved = data.property as AdminPropertyRecord;
 
-    await fetch(`/api/broker/scenes/`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ scenes: payload.scenes360 }),
-    });
+    if (!saved?.id) {
+      throw new Error("La propiedad importada no tiene identificador.");
+    }
+
+    if (
+      Array.isArray(payload.scenes360) &&
+      payload.scenes360.length > 0
+    ) {
+      const scenesRes = await fetch(
+        `/api/broker/scenes/${encodeURIComponent(saved.id)}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            scenes: payload.scenes360,
+          }),
+        }
+      );
+
+      const scenesData = await scenesRes.json().catch(() => null);
+
+      if (!scenesRes.ok || !scenesData?.ok) {
+        setMessage(
+          "La propiedad se importo, pero no se pudieron guardar sus escenas 360."
+        );
+
+        setItems((prev) => {
+          const exists = prev.some((entry) => entry.id === saved.id);
+
+          return exists
+            ? prev.map((entry) => entry.id === saved.id ? saved : entry)
+            : [saved, ...prev];
+        });
+
+        setSelectedId(saved.id);
+        setForm(saved);
+        return;
+      }
+    }
 
     setItems((prev) => {
       const exists = prev.some((entry) => entry.id === saved.id);

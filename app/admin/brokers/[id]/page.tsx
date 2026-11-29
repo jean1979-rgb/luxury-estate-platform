@@ -1,6 +1,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 
+import BrokerAuthorizations from "@/components/admin/BrokerAuthorizations";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -10,7 +11,6 @@ type BrokerResponse = {
   name: string | null;
   email: string;
   role: "BROKER" | "ADMIN";
-  status: "ACTIVE" | "PENDING" | "SUSPENDED";
   brokerProfile: {
     businessName: string;
     slug: string;
@@ -18,7 +18,6 @@ type BrokerResponse = {
     approved: boolean;
     canPublish: boolean;
     tokkoEnabled: boolean;
-    tokkoApiKey: string | null;
   } | null;
 };
 
@@ -27,6 +26,8 @@ export default function AdminBrokerDetailPage() {
   const id = typeof params?.id === "string" ? params.id : "";
 
   const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [loadedId, setLoadedId] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -35,7 +36,6 @@ export default function AdminBrokerDetailPage() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"BROKER" | "ADMIN">("BROKER");
 
-  const [status, setStatus] = useState<"ACTIVE" | "PENDING" | "SUSPENDED">("PENDING");
   const [businessName, setBusinessName] = useState("");
   const [slug, setSlug] = useState("");
   const [city, setCity] = useState("");
@@ -44,41 +44,10 @@ export default function AdminBrokerDetailPage() {
   const [tokkoEnabled, setTokkoEnabled] = useState(false);
   const [tokkoApiKey, setTokkoApiKey] = useState("");
 
-  async function load() {
-    try {
-      setLoading(true);
-      setError("");
-      setMessage("");
-
-      const res = await fetch(`/api/admin/brokers/${id}`, {
-        cache: "no-store",
-      });
-
-      if (!res.ok) {
-        throw new Error("No se pudo cargar broker");
-      }
-
-      const data: BrokerResponse = await res.json();
-
-      setName(data.name ?? "");
-      setEmail(data.email);
-      setRole(data.role);
-      setStatus(data.status);
-      setBusinessName(data.brokerProfile?.businessName ?? "");
-      setSlug(data.brokerProfile?.slug ?? "");
-      setCity(data.brokerProfile?.city ?? "");
-      setApproved(Boolean(data.brokerProfile?.approved));
-      setCanPublish(Boolean(data.brokerProfile?.canPublish));
-      setTokkoEnabled(Boolean(data.brokerProfile?.tokkoEnabled));
-      setTokkoApiKey(data.brokerProfile?.tokkoApiKey ?? "");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error cargando broker");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   async function save() {
+    if (!id || loadedId !== id || loading || saving) return;
+
     try {
       setSaving(true);
       setError("");
@@ -90,14 +59,15 @@ export default function AdminBrokerDetailPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          status,
           businessName: businessName.trim() || null,
           slug: slug.trim() || null,
           city: city.trim() || null,
           approved,
           canPublish,
           tokkoEnabled,
-          tokkoApiKey: tokkoApiKey.trim() || null,
+          ...(tokkoApiKey.trim()
+            ? { tokkoApiKey: tokkoApiKey.trim() }
+            : {}),
         }),
       });
 
@@ -106,8 +76,10 @@ export default function AdminBrokerDetailPage() {
       }
 
       await res.json();
+      setTokkoApiKey("");
       setMessage("Broker actualizado");
-      await load();
+      setLoading(true);
+      setRevision(value => value + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Error guardando broker");
     } finally {
@@ -117,8 +89,59 @@ export default function AdminBrokerDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    load();
-  }, [id]);
+
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const res = await fetch(
+          `/api/admin/brokers/${encodeURIComponent(id)}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        const data: BrokerResponse = await res.json();
+
+        if (!res.ok) {
+          throw new Error("No se pudo cargar broker");
+        }
+
+        if (controller.signal.aborted) return;
+
+        setName(data.name ?? "");
+        setEmail(data.email);
+        setRole(data.role);
+        setBusinessName(data.brokerProfile?.businessName ?? "");
+        setSlug(data.brokerProfile?.slug ?? "");
+        setCity(data.brokerProfile?.city ?? "");
+        setApproved(Boolean(data.brokerProfile?.approved));
+        setCanPublish(Boolean(data.brokerProfile?.canPublish));
+        setTokkoEnabled(Boolean(data.brokerProfile?.tokkoEnabled));
+        setTokkoApiKey("");
+        setLoadedId(id);
+        setError("");
+      } catch (e) {
+        if (controller.signal.aborted) return;
+
+        setLoadedId("");
+        setError(
+          e instanceof Error
+            ? e.message
+            : "Error cargando broker"
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => controller.abort();
+  }, [id, revision]);
 
   return (
     <main className="min-h-screen bg-neutral-950 text-white">
@@ -132,7 +155,7 @@ export default function AdminBrokerDetailPage() {
               Broker
             </h1>
             <p className="mt-3 max-w-2xl text-sm text-white/55">
-              Control operativo de publicación, estatus y Tokko.
+              Gestion de cuenta, autorizaciones por modulo y configuracion inmobiliaria.
             </p>
           </div>
 
@@ -146,7 +169,7 @@ export default function AdminBrokerDetailPage() {
             <button
               type="button"
               onClick={save}
-              disabled={saving || loading}
+              disabled={saving || loading || loadedId !== id}
               className="rounded-2xl border border-white/10 bg-white px-4 py-3 text-sm text-black transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Guardando..." : "Guardar"}
@@ -154,7 +177,7 @@ export default function AdminBrokerDetailPage() {
           </div>
         </div>
 
-        {loading ? (
+        {(loading || (loadedId !== id && !error)) ? (
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-sm text-white/60">
             Cargando broker...
           </div>
@@ -209,22 +232,7 @@ export default function AdminBrokerDetailPage() {
                   />
                 </label>
 
-                <label className="space-y-2">
-                  <span className="text-[11px] uppercase tracking-[0.24em] text-white/35">
-                    Status
-                  </span>
-                  <select
-                    value={status}
-                    onChange={(e) =>
-                      setStatus(e.target.value as "ACTIVE" | "PENDING" | "SUSPENDED")
-                    }
-                    className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none"
-                  >
-                    <option value="PENDING">PENDING</option>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="SUSPENDED">SUSPENDED</option>
-                  </select>
-                </label>
+                
               </div>
             </section>
 
@@ -268,7 +276,11 @@ export default function AdminBrokerDetailPage() {
             </section>
 
             <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-              <h2 className="text-lg font-medium text-white">Permisos</h2>
+              <h2 className="text-lg font-medium text-white">Configuracion operativa de Real Estate</h2>
+              <p className="mt-2 text-sm text-white/50">
+                Estos controles corresponden a Real Estate.
+                No sustituyen los permisos individuales de cada modulo.
+              </p>
 
               <div className="mt-6 grid gap-4 md:grid-cols-3">
                 <button
@@ -277,7 +289,7 @@ export default function AdminBrokerDetailPage() {
                   className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:bg-white/[0.08]"
                 >
                   <div className="text-[11px] uppercase tracking-[0.24em] text-white/35">
-                    Approved
+                    Perfil inmobiliario aprobado
                   </div>
                   <div className="mt-2 text-base text-white">
                     {approved ? "Sí" : "No"}
@@ -290,7 +302,7 @@ export default function AdminBrokerDetailPage() {
                   className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:bg-white/[0.08]"
                 >
                   <div className="text-[11px] uppercase tracking-[0.24em] text-white/35">
-                    Can publish
+                    Publicacion inmobiliaria
                   </div>
                   <div className="mt-2 text-base text-white">
                     {canPublish ? "Sí" : "No"}
@@ -314,19 +326,33 @@ export default function AdminBrokerDetailPage() {
               <div className="mt-6">
                 <label className="space-y-2">
                   <span className="text-[11px] uppercase tracking-[0.24em] text-white/35">
-                    Tokko API key
+                    Nueva llave API de Tokko
                   </span>
                   <input
+                    type="password"
+                    autoComplete="new-password"
+                    spellCheck={false}
+                    placeholder="Dejar vacio para conservar la llave actual"
                     value={tokkoApiKey}
                     onChange={(e) => setTokkoApiKey(e.target.value)}
                     className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none placeholder:text-white/25"
                   />
+                  <p className="text-xs text-white/45">
+                    La llave almacenada no se muestra.
+                    Introduce una nueva solo para reemplazarla.
+                  </p>
                 </label>
               </div>
             </section>
           </div>
         )}
+        <div className="mt-6">
+          {id && (<BrokerAuthorizations key={String(id)} brokerId={String(id)} />)}
+        </div>
+
       </div>
-    </main>
+    
+
+</main>
   );
 }

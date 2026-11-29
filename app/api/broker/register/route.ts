@@ -5,14 +5,19 @@ import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/email/send-mail";
+import {
+  validateModuleSelection,
+  ModuleSelectionError,
+} from "@/lib/modules/selection";
 
 const registerSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string().min(8),
   businessName: z.string().min(2),
   city: z.string().min(2),
   phone: z.string().min(6),
+  modules: z.unknown(),
 });
 
 function clean(value: string) {
@@ -40,6 +45,9 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const data = registerSchema.parse(body);
+    const requestedModules = validateModuleSelection(
+      data.modules
+    );
 
     const name = clean(data.name);
     const email = normalizeEmail(data.email);
@@ -116,6 +124,13 @@ export async function POST(req: Request) {
             tokkoEnabled: false,
           },
         },
+        moduleAccesses: {
+          create: requestedModules.map(category => ({
+            category,
+            status: "PENDING",
+            canPublish: false,
+          })),
+        },
         emailVerificationTokens: {
           create: {
             token,
@@ -137,32 +152,53 @@ export async function POST(req: Request) {
 
     const verifyUrl = `${baseUrl}/api/broker/verify-email?token=${token}`;
 
-    await sendMail({
-      to: created.email,
-      subject: "Verifica tu correo - Private Estates México",
-      html: `
-        <div style="font-family:Arial,sans-serif;line-height:1.6;color:#111">
-          <h2>Verifica tu correo</h2>
-          <p>Hola ${created.name || ""},</p>
-          <p>Gracias por registrarte como broker en Private Estates México.</p>
-          <p>
-            <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;background:#111;color:#fff;text-decoration:none;border-radius:8px">
-              Verificar correo
-            </a>
-          </p>
-          <p>Si el botón no funciona, copia y pega este enlace:</p>
-          <p>${verifyUrl}</p>
-        </div>
-      `,
-    });
+    // REGISTRATION_EMAIL_DELIVERY
+    let verificationEmailSent = false;
+
+    try {
+      await sendMail({
+        to: created.email,
+        subject: "Verifica tu correo - Private Estates México",
+        html: [
+          "<h2>Private Estates México</h2>",
+          "<p>Gracias por registrarte en nuestra plataforma.</p>",
+          "<p>Confirma tu correo electrónico mediante el siguiente enlace:</p>",
+          '<p><a href="' + verifyUrl + '">Verificar correo</a></p>',
+          "<p>El enlace tiene una vigencia de 24 horas.</p>",
+          "<p>Una vez verificado tu correo, tu cuenta permanecerá pendiente de autorización administrativa.</p>",
+          "<p>Si no solicitaste este registro, puedes ignorar este mensaje.</p>",
+        ].join(""),
+      });
+      verificationEmailSent = true;
+    } catch {
+      console.error("REGISTRATION_EMAIL_DELIVERY_FAILED");
+    }
+
 
     return NextResponse.json({
       ok: true,
-      message: "Broker creado. Enviamos un correo de verificación.",
+      verificationEmailSent,
+      message: verificationEmailSent
+        ? "Cuenta creada. Revisa tu correo de verificacion."
+        : "Cuenta creada. Solicita un nuevo correo de verificacion.",
+      status: "PENDING",
+      requestedModules,
       user: created,
     });
   } catch (error) {
     console.error("BROKER_REGISTER_ERROR", error);
+
+    if (error instanceof ModuleSelectionError) {
+      return NextResponse.json(
+        { ok: false, message: error.message },
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

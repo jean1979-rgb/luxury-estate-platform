@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import VideoPlayer from "@/components/VideoPlayer";
 
 type AdminVideoTabProps = {
+  studioPropertyId?: string;
   videoUrl: string;
   videoPoster: string;
   videoType?: string | null;
@@ -21,6 +22,7 @@ function inferPoster(videoUrl: string, videoPoster: string, videoType?: string |
 }
 
 export default function AdminVideoTab({
+  studioPropertyId,
   videoUrl,
   videoPoster,
   videoType,
@@ -44,7 +46,11 @@ export default function AdminVideoTab({
     setUploadError("");
 
     try {
-      const presignRes = await fetch("/api/admin/upload/presign", {
+      const endpoint = studioPropertyId
+        ? `/api/broker/properties/${encodeURIComponent(studioPropertyId)}/upload/presign`
+        : "/api/admin/upload/presign";
+
+      const presignRes = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -53,6 +59,7 @@ export default function AdminVideoTab({
           fileName: file.name,
           contentType: file.type || "application/octet-stream",
           kind: "videos",
+          size: file.size,
         }),
       });
 
@@ -149,7 +156,7 @@ export default function AdminVideoTab({
           <div className="rounded-2xl border border-dashed border-white/10 bg-black/20 p-5">
             <div className="text-sm text-white/75">Cloudflare R2 upload</div>
             <div className="mt-2 text-sm text-white/45">
-              Subida por /api/admin/upload hacia R2.
+              Subida directa autorizada hacia R2.
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3">

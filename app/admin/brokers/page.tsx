@@ -2,6 +2,12 @@
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
+import {
+  MODULE_LABELS,
+  MODULE_STATUS_LABELS,
+  isModuleCategory,
+  isModuleAccessStatus,
+} from "@/lib/modules/config";
 import { useEffect, useMemo, useState } from "react";
 
 type BrokerRow = {
@@ -10,7 +16,12 @@ type BrokerRow = {
   email: string;
   emailVerified?: string | null;
   role: "BROKER" | "ADMIN";
-  status: "ACTIVE" | "PENDING" | "SUSPENDED";
+  status: AccountStatus;
+  moduleAccesses?: {
+    category: string;
+    status: string;
+    canPublish: boolean;
+  }[];
   propertyCount?: number;
   brokerProfile: {
     approved: boolean;
@@ -22,7 +33,16 @@ type BrokerRow = {
   } | null;
 };
 
-type StatusFilter = "ALL" | "ACTIVE" | "PENDING" | "SUSPENDED";
+const ACCOUNT_STATES = [
+  "ACTIVE",
+  "PENDING",
+  "SUSPENDED",
+  "REJECTED",
+  "REVOKED",
+] as const;
+
+type AccountStatus = typeof ACCOUNT_STATES[number];
+type StatusFilter = "ALL" | AccountStatus;
 
 function Badge({
   label,
@@ -84,7 +104,48 @@ export default function AdminBrokersPage() {
   };
 
   useEffect(() => {
-    load();
+    const controller = new AbortController();
+
+    async function initialLoad() {
+      try {
+        const res = await fetch("/api/admin/brokers", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          throw new Error("No se pudo cargar brokers");
+        }
+
+        const data = await res.json();
+
+        if (controller.signal.aborted) return;
+
+        setItems(
+          Array.isArray(data)
+            ? data
+            : Array.isArray(data.items)
+              ? data.items
+              : []
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Error cargando brokers"
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void initialLoad();
+
+    return () => controller.abort();
   }, []);
 
   async function toggle(id: string, field: "approved" | "canPublish" | "tokkoEnabled", value: boolean) {
@@ -108,11 +169,11 @@ export default function AdminBrokersPage() {
 
   const metrics = useMemo(() => {
     const total = items.length;
-    const active = items.filter((item: any) => item.status === "ACTIVE").length;
-    const pending = items.filter((item: any) => item.status === "PENDING").length;
-    const publishEnabled = items.filter((item: any) => item.brokerProfile?.canPublish).length;
-    const tokkoEnabled = items.filter((item: any) => item.brokerProfile?.tokkoEnabled).length;
-    const properties = items.reduce((sum: any, item: any) => sum + (item.propertyCount ?? 0), 0);
+    const active = items.filter((item) => item.status === "ACTIVE").length;
+    const pending = items.filter((item) => item.status === "PENDING").length;
+    const publishEnabled = items.filter((item) => item.brokerProfile?.canPublish).length;
+    const tokkoEnabled = items.filter((item) => item.brokerProfile?.tokkoEnabled).length;
+    const properties = items.reduce((sum, item) => sum + (item.propertyCount ?? 0), 0);
 
     return { total, active, pending, publishEnabled, tokkoEnabled, properties };
   }, [items]);
@@ -120,7 +181,7 @@ export default function AdminBrokersPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    return items.filter((item: any) => {
+    return items.filter((item) => {
       const matchesQuery =
         !q ||
         [
@@ -131,7 +192,7 @@ export default function AdminBrokersPage() {
           item.brokerProfile?.businessName ?? "",
           item.brokerProfile?.city ?? "",
           item.brokerProfile?.slug ?? "",
-        ].some((v: any) => v.toLowerCase().includes(q));
+        ].some((v) => v.toLowerCase().includes(q));
 
       const matchesStatus =
         statusFilter === "ALL" ? true : item.status === statusFilter;
@@ -214,7 +275,7 @@ export default function AdminBrokersPage() {
           />
 
           <div className="flex flex-wrap gap-2">
-            {(["ALL", "ACTIVE", "PENDING", "SUSPENDED"] as const).map((value: any) => (
+            {(["ALL", ...ACCOUNT_STATES] as const).map((value) => (
               <button
                 key={value}
                 type="button"
@@ -261,7 +322,7 @@ export default function AdminBrokersPage() {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((item: any) => (
+                    filtered.map((item) => (
                       <tr key={item.id} className="border-b border-white/6 last:border-b-0">
                         <td className="px-4 py-4 align-top">
                           <div className="font-medium text-white">
@@ -294,8 +355,56 @@ export default function AdminBrokersPage() {
                           ) : item.status === "PENDING" ? (
                             <Badge label="PENDING" tone="yellow" />
                           ) : (
-                            <Badge label="SUSPENDED" tone="red" />
+                            <Badge label={item.status} tone="red" />
                           )}
+
+                          <div className="mt-3 space-y-2">
+                            <p className="text-[10px] uppercase tracking-wider text-white/45">
+                              Autorizaciones por módulo
+                            </p>
+
+                            {(item.moduleAccesses ?? []).length === 0 ? (
+                              <p className="text-xs text-white/40">
+                                Sin solicitudes modulares
+                              </p>
+                            ) : (
+                              (item.moduleAccesses ?? []).map((access) => (
+                                <div
+                                  key={access.category}
+                                  className="rounded-lg border border-white/10 bg-black/20 p-2"
+                                >
+                                  <p className="text-xs text-[#d6c3a1]">
+                                    {isModuleCategory(access.category)
+                                      ? MODULE_LABELS[access.category]
+                                      : access.category}
+                                  </p>
+
+                                  <p className="mt-1 text-[10px] text-white/50">
+                                    {isModuleAccessStatus(access.status)
+                                      ? MODULE_STATUS_LABELS[access.status]
+                                      : access.status}
+                                  </p>
+
+                                  {access.status === "ACTIVE" && (
+                                    <p className="mt-1 text-[10px] text-white/45">
+                                      {item.status !== "ACTIVE"
+                                        ? "Acceso bloqueado por estado de cuenta"
+                                        : access.canPublish
+                                          ? "Publicación autorizada en el módulo"
+                                          : "Sin permiso de publicación"}
+                                    </p>
+                                  )}
+                                </div>
+                              ))
+                            )}
+
+                            <Link
+                              href={`/admin/brokers/${item.id}`}
+                              className="inline-block text-xs text-[#d6c3a1] hover:underline"
+                            >
+                              Gestionar autorizaciones →
+                            </Link>
+                          </div>
                         </td>
 
                         <td className="px-4 py-4 align-top">
@@ -307,7 +416,7 @@ export default function AdminBrokersPage() {
                               className="cursor-pointer"
                             >
                               <Badge
-                                label={item.brokerProfile?.approved ? "APPROVED" : "NO APPROVED"}
+                                label={item.brokerProfile?.approved ? "RE APROBADO" : "RE NO APROBADO"}
                                 tone={item.brokerProfile?.approved ? "green" : "neutral"}
                               />
                             </button>
@@ -318,7 +427,7 @@ export default function AdminBrokersPage() {
                               className="cursor-pointer"
                             >
                               <Badge
-                                label={item.brokerProfile?.canPublish ? "CAN PUBLISH" : "NO PUBLISH"}
+                                label={item.brokerProfile?.canPublish ? "RE PUBLICACIÓN" : "RE SIN PUBLICACIÓN"}
                                 tone={item.brokerProfile?.canPublish ? "blue" : "neutral"}
                               />
                             </button>

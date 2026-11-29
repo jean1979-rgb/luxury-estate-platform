@@ -223,6 +223,7 @@ const { handleSave } = useAdminSave({
   });
 
 const { handleUpload } = useAdminUploads({
+    studioPropertyId: forcedPropertyId,
     form,
     selectedId,
     slugify,
@@ -1257,6 +1258,7 @@ const { handleUpload } = useAdminUploads({
 
             <div className="mt-8">
               <AdminMediaTabs
+                  studioPropertyId={forcedPropertyId}
                   form={form}
                   uploadingCover={uploadingCover}
                   uploadingGallery={uploadingGallery}
@@ -1292,7 +1294,7 @@ const { handleUpload } = useAdminUploads({
                   onAddHotspot={addHotspotAtCoords}
                   onUpdateHotspot={updateHotspot}
                   onRemoveHotspot={removeHotspot}
-                  onUploadVideo={(file) => handleUpload(file, "video")}
+                  
                   onSave={handleSave}
                   saving={saving}
                   yawToPercent={yawToPercent}

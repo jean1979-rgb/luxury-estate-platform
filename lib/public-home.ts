@@ -32,8 +32,7 @@ const FALLBACK_HOME: PublicHomeHero = {
   heroPrimaryCtaHref: "#destinations",
   heroSecondaryCtaLabel: "Descubrir Acapulco",
   heroSecondaryCtaHref: "/acapulco",
-  heroBackgroundImage:
-    "https://pub-97c7fb12e7244f288f056306452e2d7d.r2.dev/cover/sample-villa-diamante.jpg",
+  heroBackgroundImage: "",
   heroVideoUrl: "",
   heroVideoPoster: "",
   destinationsTitle: "Explora el lujo por ciudad, no por ruido de inventario",

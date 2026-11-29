@@ -100,7 +100,7 @@ export default async function ExperienceDetailPage({ params }: Props) {
 
         <div className="relative mx-auto flex min-h-[88vh] max-w-6xl flex-col justify-end px-6 py-16 md:px-10 md:py-24">
           <Link
-            href="/#experiences"
+            href="/real-estate#experiences"
             className="mb-8 text-[10px] uppercase tracking-[0.34em] text-white/60 transition hover:text-white"
           >
             Back to experiences
@@ -241,7 +241,7 @@ export default async function ExperienceDetailPage({ params }: Props) {
           </div>
 
           <Link
-            href="/#partners"
+            href="/real-estate#partners"
             className="border border-white/15 px-6 py-3 text-[10px] uppercase tracking-[0.32em] text-white transition hover:border-white/30 hover:bg-white hover:text-black"
           >
             Explore partners

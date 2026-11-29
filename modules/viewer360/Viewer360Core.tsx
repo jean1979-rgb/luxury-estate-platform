@@ -29,6 +29,7 @@ type Viewer360CoreProps = {
   onHotspotClick?: (targetSceneId?: string) => void;
   onSceneClick?: (coords: { yaw: number; pitch: number }) => void;
   introEnabled?: boolean;
+  onIntelligenceInteraction?: (action: "ROTATE" | "ZOOM") => void;
 };
 
 type RuntimeState = {
@@ -324,6 +325,7 @@ export default function Viewer360Core({
   onHotspotClick,
   onSceneClick,
   introEnabled = false,
+  onIntelligenceInteraction,
 }: Viewer360CoreProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const runtimeRef = useRef<RuntimeState | null>(null);
@@ -331,6 +333,10 @@ export default function Viewer360Core({
   const onViewChangeRef = useRef(onViewChange);
   const onHotspotClickRef = useRef(onHotspotClick);
   const onSceneClickRef = useRef(onSceneClick);
+  const intelligenceRef = useRef(onIntelligenceInteraction);
+  useEffect(() => {
+    intelligenceRef.current = onIntelligenceInteraction;
+  }, [onIntelligenceInteraction]);
 
   const targetViewRef = useRef({
     yaw: initialYaw,
@@ -766,6 +772,9 @@ export default function Viewer360Core({
         return;
       }
 
+      if (hadPointerDown && moved && event.isTrusted && !editableRef.current)
+        intelligenceRef.current?.("ROTATE");
+
       if (hadPointerDown && !moved) {
         const hotspotHit = getHotspotIntersection(event);
         if (hotspotHit) {
@@ -805,7 +814,10 @@ export default function Viewer360Core({
         liveViewRef.current.fov +
         Math.sign(event.deltaY) * Math.abs(event.deltaY) * WHEEL_ZOOM_STEP;
 
+      const previousFov = liveViewRef.current.fov;
       liveViewRef.current.fov = clamp(nextFov, minFovRef.current, maxFovRef.current);
+      if (event.isTrusted && !editableRef.current && previousFov !== liveViewRef.current.fov)
+        intelligenceRef.current?.("ZOOM");
     };
 
     window.addEventListener("pointermove", pointerMoveHandler);
@@ -1021,13 +1033,13 @@ export default function Viewer360Core({
   }, [image, introEnabled]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-black">
-      <div ref={rootRef} className="absolute inset-0" />
+    <div data-pem-engagement="VIEWER360" className="absolute inset-0 overflow-hidden bg-black">
+      <div data-pem-engagement="VIEWER360" ref={rootRef} className="absolute inset-0" />
       {editable ? (
-        <div className="pointer-events-none absolute inset-0 z-10">
-          <div className="absolute left-1/2 top-1/2 h-8 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
-          <div className="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
-          <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/90 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.45)]" />
+        <div data-pem-engagement="VIEWER360" className="pointer-events-none absolute inset-0 z-10">
+          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-8 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
+          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
+          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/90 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.45)]" />
         </div>
       ) : null}
     </div>

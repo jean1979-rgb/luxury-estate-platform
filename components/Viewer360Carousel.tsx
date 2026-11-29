@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Viewer360 from "@/components/Viewer360";
 import VideoPlayer from "@/components/VideoPlayer";
+import { use360Intelligence, type Intelligence360Asset } from "@/lib/intelligence/viewer360-tracking";
+import { usePropertyVideoIntelligence } from "@/components/intelligence/PropertyVideoIntelligence";
 
 type HotspotType =
   | "nav"
@@ -78,6 +80,7 @@ type Viewer360CarouselProps = {
   videoUrl?: string;
   videoPoster?: string;
   initialTab?: "360" | "video";
+  intelligenceAsset?: Intelligence360Asset;
 };
 
 const preloadedSceneImages = new Set<string>();
@@ -104,10 +107,14 @@ export default function Viewer360Carousel({
   videoUrl,
   videoPoster,
   initialTab,
+  intelligenceAsset,
 }: Viewer360CarouselProps) {
-  const safeScenes = Array.isArray(scenes)
-    ? scenes.filter((scene) => scene?.image)
-    : [];
+  const captureVideo = usePropertyVideoIntelligence();
+  const capture360 = use360Intelligence(intelligenceAsset);
+  const safeScenes = useMemo(
+    () => Array.isArray(scenes) ? scenes.filter((scene) => scene?.image) : [],
+    [scenes]
+  );
 
   const hasVideo = typeof videoUrl === "string" && videoUrl.trim().length > 0;
 
@@ -279,6 +286,7 @@ export default function Viewer360Carousel({
 
   function goPrev() {
     if (safeScenes.length <= 1) return;
+    capture360("NAVIGATE", safeScenes[(index - 1 + safeScenes.length) % safeScenes.length]?.id, current?.id);
     setFade(true);
     window.setTimeout(() => {
       setIndex((prev) => (prev - 1 + safeScenes.length) % safeScenes.length);
@@ -288,6 +296,7 @@ export default function Viewer360Carousel({
 
   function goNext() {
     if (safeScenes.length <= 1) return;
+    capture360("NAVIGATE", safeScenes[(index + 1) % safeScenes.length]?.id, current?.id);
     setFade(true);
     window.setTimeout(() => {
       setIndex((prev) => (prev + 1) % safeScenes.length);
@@ -299,6 +308,7 @@ export default function Viewer360Carousel({
     if (!targetSceneId) return;
     const nextIndex = sceneIndexById.get(targetSceneId);
     if (typeof nextIndex === "number") {
+      capture360("HOTSPOT", targetSceneId, current?.id);
       setFade(true);
       window.setTimeout(() => {
         setIndex(nextIndex);
@@ -315,6 +325,7 @@ export default function Viewer360Carousel({
 
     const nextScene = safeScenes[nextIndex];
     if (!nextScene?.image) return;
+    capture360("HOTSPOT", nextScene.id, fullscreenCurrent?.id);
 
     setIsFsTransitioning(true);
     setIsFullscreenPendingReady(false);
@@ -326,6 +337,7 @@ export default function Viewer360Carousel({
     if (activeTab !== "360") return;
     const rect = viewerCardRef.current?.getBoundingClientRect();
     if (!rect) return;
+    if (current) capture360("OPEN");
 
     setOriginRect({
       top: rect.top,
@@ -360,6 +372,8 @@ export default function Viewer360Carousel({
     if (activeTab !== "video" || !hasVideo) return;
     const rect = viewerCardRef.current?.getBoundingClientRect();
     if (!rect) return;
+
+    captureVideo?.("EXPAND");
 
     setVideoOriginRect({
       top: rect.top,
@@ -437,7 +451,10 @@ export default function Viewer360Carousel({
               {safeScenes.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() => setActiveTab("360")}
+                  onClick={() => {
+                    if (activeTab !== "360") capture360("OPEN");
+                    setActiveTab("360");
+                  }}
                   className={`text-3xl font-light transition ${
                     activeTab === "360" ? "text-white" : "text-white/35"
                   }`}
@@ -449,7 +466,12 @@ export default function Viewer360Carousel({
               {hasVideo ? (
                 <button
                   type="button"
-                  onClick={() => setActiveTab("video")}
+                  onClick={() => {
+                    if (activeTab !== "video") {
+                      captureVideo?.("SELECT");
+                    }
+                    setActiveTab("video");
+                  }}
                   className={`text-3xl font-light transition ${
                     activeTab === "video" ? "text-white" : "text-white/35"
                   }`}
@@ -522,6 +544,7 @@ export default function Viewer360Carousel({
                   image={current.image}
                   hotspots={visibleHotspots}
                   onHotspotClick={goToSceneInline}
+                  onIntelligenceInteraction={(action) => capture360(action)}
                   initialYaw={current.initialYaw || 0}
                   initialPitch={currentEntryPitch}
                 />
@@ -538,6 +561,7 @@ export default function Viewer360Carousel({
 
                 <VideoPlayer
                   src={videoUrl!}
+                  onPlaybackStart={() => captureVideo?.("PLAY")}
                   poster={videoPoster}
                   className="h-full w-full object-cover"
                 />
@@ -574,6 +598,7 @@ export default function Viewer360Carousel({
                 image={fullscreenCurrent.image}
                 hotspots={visibleFullscreenHotspots}
                 onHotspotClick={isFsTransitioning ? undefined : goToSceneFullscreen}
+                onIntelligenceInteraction={(action) => capture360(action)}
                 transitionOnHotspot
                 initialYaw={fullscreenCurrent.initialYaw || 0}
                 initialPitch={fullscreenViewerPitch}
@@ -650,6 +675,7 @@ export default function Viewer360Carousel({
             <div className="absolute inset-0 bg-black">
               <VideoPlayer
                 src={videoUrl!}
+                  onPlaybackStart={() => captureVideo?.("PLAY")}
                 poster={videoPoster}
                 className="h-full w-full object-contain"
               />

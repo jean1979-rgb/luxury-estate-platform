@@ -166,7 +166,7 @@ export default async function PartnerDetailPage({
 
         <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-end px-6 pb-16 md:px-10 md:pb-24">
           <Link
-            href="/#partners"
+            href="/real-estate#partners"
             className="mb-8 text-[10px] uppercase tracking-[0.34em] text-white/65 transition hover:text-white"
           >
             Volver a partners
@@ -407,7 +407,7 @@ export default async function PartnerDetailPage({
           </div>
 
           <Link
-            href="/#partners"
+            href="/real-estate#partners"
             className="inline-flex border border-white/15 px-6 py-3 text-[10px] uppercase tracking-[0.32em] text-white transition hover:border-white/30 hover:bg-white hover:text-black"
           >
             Volver a partners

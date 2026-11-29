@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BrokerModuleRequests from "@/components/broker/BrokerModuleRequests";
 
 type ProfileForm = {
   name: string;
@@ -21,38 +22,15 @@ export default function BrokerProfilePage() {
   });
 
   const [loading, setLoading] = useState(true);
+  const [profileReady, setProfileReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function loadProfile() {
-    try {
-      setLoading(true);
-      setError("");
-
-      const res = await fetch("/api/broker/profile", { cache: "no-store" });
-      const data = await res.json();
-
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || "No se pudo cargar el perfil.");
-      }
-
-      setForm({
-        name: data.user.name || "",
-        email: data.user.email || "",
-        businessName: data.user.brokerProfile?.businessName || "",
-        city: data.user.brokerProfile?.city || "",
-        phone: data.user.brokerProfile?.phone || "",
-      });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error cargando perfil.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
+
+    if (!profileReady || loading || saving) return;
 
     try {
       setSaving(true);
@@ -82,7 +60,52 @@ export default function BrokerProfilePage() {
   }
 
   useEffect(() => {
-    loadProfile();
+    const controller = new AbortController();
+
+    async function loadProfile() {
+      try {
+        const res = await fetch("/api/broker/profile", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        const data = await res.json();
+
+        if (controller.signal.aborted) return;
+
+        if (!res.ok || !data.ok) {
+          throw new Error(
+            data.message || "No se pudo cargar el perfil."
+          );
+        }
+
+        setForm({
+          name: data.user.name || "",
+          email: data.user.email || "",
+          businessName: data.user.brokerProfile?.businessName || "",
+          city: data.user.brokerProfile?.city || "",
+          phone: data.user.brokerProfile?.phone || "",
+        });
+
+        setProfileReady(true);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Error cargando perfil."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadProfile();
+
+    return () => controller.abort();
   }, []);
 
   return (
@@ -102,10 +125,10 @@ export default function BrokerProfilePage() {
           </div>
 
           <Link
-            href="/broker/properties"
+            href="/broker"
             className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white transition hover:bg-white/[0.08]"
           >
-            Propiedades
+            Dashboard
           </Link>
         </div>
 
@@ -137,7 +160,8 @@ export default function BrokerProfilePage() {
                 <input
                   type="email"
                   value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  readOnly
+                title="El cambio de correo requiere verificacion"
                   className="rounded-2xl border border-white/10 bg-black px-4 py-3 text-sm text-white outline-none focus:border-white/25"
                 />
               </label>
@@ -193,7 +217,7 @@ export default function BrokerProfilePage() {
             <div className="mt-6 flex justify-end">
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || loading || !profileReady}
                 className="rounded-2xl bg-white px-5 py-3 text-sm font-medium text-black transition hover:bg-white/85 disabled:opacity-50"
               >
                 {saving ? "Guardando..." : "Guardar cambios"}
@@ -201,6 +225,8 @@ export default function BrokerProfilePage() {
             </div>
           </form>
         )}
+
+        <BrokerModuleRequests />
       </div>
     </main>
   );

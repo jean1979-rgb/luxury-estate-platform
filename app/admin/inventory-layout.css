@@ -1,0 +1,58 @@
+@media (min-width: 1024px) {
+  html:has(.pem-admin-root [data-inventory-viewport]),
+  body:has(.pem-admin-root [data-inventory-viewport]) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .pem-admin-root:has([data-inventory-viewport]),
+  .pem-admin-shell:has([data-inventory-viewport]) {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .pem-admin-shell:has([data-inventory-viewport]) > aside {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .pem-admin-content:has([data-inventory-viewport]) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .pem-admin-content:has([data-inventory-viewport]) > nav {
+    flex: 0 0 auto;
+  }
+
+  [data-inventory-viewport] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  [data-inventory-viewport] > div {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  [data-inventory-scroll] {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}

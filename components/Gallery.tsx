@@ -1,13 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  trackPhotoSelection,
+  trackPhotoGalleryOpening,
+  type IntelligencePhotoAsset,
+} from "@/lib/intelligence/photo-tracking";
 
 type GalleryProps = {
   images?: string[];
   title?: string;
+  intelligenceAsset?: IntelligencePhotoAsset;
 };
 
-export default function Gallery({ images = [], title = "Propiedad" }: GalleryProps) {
+export default function Gallery({
+  images = [],
+  title = "Propiedad",
+  intelligenceAsset,
+}: GalleryProps) {
   const safeImages = useMemo(
     () =>
       Array.isArray(images)
@@ -18,44 +28,78 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const indexRef = useRef(0);
+  const openRef = useRef(false);
 
   const total = safeImages.length;
   const current = safeImages[selectedIndex] ?? safeImages[0] ?? "";
 
   useEffect(() => {
-    setSelectedIndex((prev) => {
-      if (safeImages.length === 0) return 0;
-      return Math.min(prev, safeImages.length - 1);
-    });
+    indexRef.current = Math.max(
+      0, Math.min(indexRef.current, safeImages.length - 1)
+    );
+    setSelectedIndex(indexRef.current);
   }, [safeImages.length]);
+
+  const selectPhoto = useCallback((nextIndex: number) => {
+    const previousIndex = indexRef.current;
+
+    if (!Number.isInteger(nextIndex) ||
+        nextIndex < 0 || nextIndex >= total ||
+        nextIndex === previousIndex) return;
+
+    indexRef.current = nextIndex;
+    setSelectedIndex(nextIndex);
+
+    trackPhotoSelection(
+      intelligenceAsset, previousIndex, nextIndex, total
+    );
+  }, [intelligenceAsset, total]);
+
+  const goPrev = useCallback(() => {
+    if (total <= 1) return;
+    selectPhoto((indexRef.current - 1 + total) % total);
+  }, [selectPhoto, total]);
+
+  const goNext = useCallback(() => {
+    if (total <= 1) return;
+    selectPhoto((indexRef.current + 1) % total);
+  }, [selectPhoto, total]);
+
+  const closeGallery = useCallback(() => {
+    openRef.current = false;
+    setOpen(false);
+  }, []);
+
+  function openGallery() {
+    if (openRef.current || total === 0) return;
+
+    openRef.current = true;
+    setOpen(true);
+
+    trackPhotoGalleryOpening(
+      intelligenceAsset, indexRef.current, total, false
+    );
+  }
 
   useEffect(() => {
     if (!open) return;
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") closeGallery();
       if (total <= 1) return;
       if (e.key === "ArrowLeft") goPrev();
       if (e.key === "ArrowRight") goNext();
     }
 
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, total]);
-
-  function goPrev() {
-    if (total <= 1) return;
-    setSelectedIndex((prev) => (prev - 1 + total) % total);
-  }
-
-  function goNext() {
-    if (total <= 1) return;
-    setSelectedIndex((prev) => (prev + 1) % total);
-  }
+  }, [open, total, goPrev, goNext, closeGallery]);
 
   if (safeImages.length === 0) {
     return (
-      <div className="flex h-[560px] w-full items-center justify-center bg-black text-sm text-white/40">
+      <div data-pem-engagement="GALLERY" className="flex h-[560px] w-full items-center justify-center bg-black text-sm text-white/40">
         Sin imágenes disponibles
       </div>
     );
@@ -76,9 +120,9 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
 
   return (
     <>
-      <div className="space-y-4">
-        <div className="relative overflow-hidden bg-black">
-          <div className="relative h-[360px] w-full cursor-zoom-in md:h-[680px]" onClick={() => setOpen(true)}>
+      <div data-pem-engagement="GALLERY" className="space-y-4">
+        <div data-pem-engagement="GALLERY" className="relative overflow-hidden bg-black">
+          <div data-pem-engagement="GALLERY" className="relative h-[360px] w-full cursor-zoom-in md:h-[680px]" onClick={openGallery}>
             <img
               src={current}
               alt={`${title} ${selectedIndex + 1}`}
@@ -87,7 +131,7 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
 
             {total > 1 ? (
               <>
-                <button
+                <button data-pem-engagement="GALLERY"
                   type="button"
                   onClick={(e) => { e.stopPropagation(); goPrev(); }}
                   className="absolute left-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 px-4 py-2 text-4xl leading-none text-white hover:bg-black/65"
@@ -96,7 +140,7 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
                   ‹
                 </button>
 
-                <button
+                <button data-pem-engagement="GALLERY"
                   type="button"
                   onClick={(e) => { e.stopPropagation(); goNext(); }}
                   className="absolute right-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-black/45 px-4 py-2 text-4xl leading-none text-white hover:bg-black/65"
@@ -109,10 +153,10 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
           </div>
         </div>
 
-        <div className="bg-transparent px-0 pb-0 pt-2">
+        <div data-pem-engagement="GALLERY" className="bg-transparent px-0 pb-0 pt-2">
           {total > 1 ? (
-            <div className="flex w-full items-center justify-center gap-2 overflow-hidden md:gap-3">
-              <button
+            <div data-pem-engagement="GALLERY" className="flex w-full items-center justify-center gap-2 overflow-hidden md:gap-3">
+              <button data-pem-engagement="GALLERY"
                 type="button"
                 onClick={goPrev}
                 className="shrink-0 rounded-full bg-neutral-500/80 px-3 py-2 text-3xl leading-none text-white hover:bg-neutral-600"
@@ -121,16 +165,16 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
                 ‹
               </button>
 
-              <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+              <div data-pem-engagement="GALLERY" className="flex min-w-0 items-center gap-2 overflow-x-auto">
                 {visibleThumbs.map((image, localIndex) => {
                   const realIndex = start + localIndex;
                   const active = realIndex === selectedIndex;
 
                   return (
-                    <button
+                    <button data-pem-engagement="GALLERY"
                       key={`${image}-${realIndex}`}
                       type="button"
-                      onClick={() => setSelectedIndex(realIndex)}
+                      onClick={() => selectPhoto(realIndex)}
                       className={`relative h-[64px] w-[96px] shrink-0 overflow-hidden border md:h-[84px] md:w-[126px] ${
                         active ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200"
                       }`}
@@ -146,7 +190,7 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
                 })}
               </div>
 
-              <button
+              <button data-pem-engagement="GALLERY"
                 type="button"
                 onClick={goNext}
                 className="shrink-0 rounded-full bg-neutral-500/80 px-3 py-2 text-3xl leading-none text-white hover:bg-neutral-600"
@@ -161,13 +205,13 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
       </div>
 
       {open ? (
-        <div
+        <div data-pem-engagement="GALLERY"
           className="fixed inset-0 z-[9999] bg-black"
-          onClick={() => setOpen(false)}
+          onClick={() => closeGallery()}
         >
-          <button
+          <button data-pem-engagement="GALLERY"
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={() => closeGallery()}
             className="absolute right-8 top-4 z-30 text-6xl leading-none text-white"
             aria-label="Cerrar"
           >
@@ -176,7 +220,7 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
 
           {total > 1 ? (
             <>
-              <button
+              <button data-pem-engagement="GALLERY"
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -188,7 +232,7 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
                 ‹
               </button>
 
-              <button
+              <button data-pem-engagement="GALLERY"
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -202,7 +246,7 @@ export default function Gallery({ images = [], title = "Propiedad" }: GalleryPro
             </>
           ) : null}
 
-          <div
+          <div data-pem-engagement="GALLERY"
             className="flex h-full w-full items-center justify-center p-8"
             onClick={(e) => e.stopPropagation()}
           >

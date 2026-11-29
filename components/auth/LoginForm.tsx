@@ -27,18 +27,14 @@ export default function LoginForm() {
       return;
     }
 
-    const session = await fetch("/api/auth/session").then(r => r.json());
+    const session = await fetch("/api/auth/session", {
+      cache: "no-store",
+    }).then((response) => response.json());
 
     if (session?.user?.role === "ADMIN") {
-      window.location.href = "/admin/properties";
-    } else {
-      const session = await fetch("/api/auth/session").then(r => r.json());
-
-    if (session?.user?.role === "ADMIN") {
-      window.location.href = "/admin/properties";
+      window.location.href = "/admin";
     } else {
       window.location.href = "/broker";
-    }
     }
   }
 

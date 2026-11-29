@@ -49,6 +49,7 @@ type Viewer360Props = {
   initialPitch?: number;
   onViewChange?: (view: { yaw: number; pitch: number }) => void;
   onReady?: () => void;
+  onIntelligenceInteraction?: (action: "ROTATE" | "ZOOM") => void;
 };
 
 const VIEW_CHANGE_THRESHOLD_DEG = 0.05;
@@ -207,6 +208,7 @@ export default function Viewer360({
   initialPitch = 0,
   onViewChange,
   onReady,
+  onIntelligenceInteraction,
 }: Viewer360Props) {
   const mountRef = useRef<HTMLDivElement>(null);
 
@@ -228,6 +230,10 @@ export default function Viewer360({
   const onHotspotClickRef = useRef(onHotspotClick);
   const onSceneClickRef = useRef(onSceneClick);
   const onReadyRef = useRef(onReady);
+  const intelligenceRef = useRef(onIntelligenceInteraction);
+  useEffect(() => {
+    intelligenceRef.current = onIntelligenceInteraction;
+  }, [onIntelligenceInteraction]);
   const isHotspotTravelingRef = useRef(false);
 
   onViewChangeRef.current = onViewChange;
@@ -399,7 +405,10 @@ export default function Viewer360({
       event.preventDefault();
       const direction = Math.sign(event.deltaY);
       const nextFov = fovRef.current + direction * (Math.abs(event.deltaY) * WHEEL_ZOOM_STEP);
+      const previousFov = fovRef.current;
       applyFov(nextFov);
+      if (!editable && event.isTrusted && previousFov !== fovRef.current)
+        intelligenceRef.current?.("ZOOM");
     }
 
     function onResize() {
@@ -447,7 +456,10 @@ export default function Viewer360({
 
       emitCurrentView(true);
 
-      if (pointerMoved) return;
+      if (pointerMoved) {
+        if (!editable && event.isTrusted) intelligenceRef.current?.("ROTATE");
+        return;
+      }
 
       setPointerFromEvent(event);
       raycaster.setFromCamera(pointer, camera);
@@ -688,16 +700,16 @@ export default function Viewer360({
   }, [initialYaw, initialPitch]);
 
   return (
-    <div className="relative h-full w-full">
-      <div
+    <div data-pem-engagement="VIEWER360" className="relative h-full w-full">
+      <div data-pem-engagement="VIEWER360"
         ref={mountRef}
         className={`h-full w-full ${editable ? "cursor-crosshair" : ""}`}
       />
       {editable ? (
-        <div className="pointer-events-none absolute inset-0 z-10">
-          <div className="absolute left-1/2 top-1/2 h-8 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
-          <div className="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
-          <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/90 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.45)]" />
+        <div data-pem-engagement="VIEWER360" className="pointer-events-none absolute inset-0 z-10">
+          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-8 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
+          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 bg-amber-300/90 shadow-[0_0_10px_rgba(252,211,77,0.65)]" />
+          <div data-pem-engagement="VIEWER360" className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/90 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.45)]" />
         </div>
       ) : null}
     </div>

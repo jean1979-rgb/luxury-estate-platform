@@ -1,8 +1,10 @@
+import { ModuleAccessError } from "@/lib/modules/access";
+import { requireRealEstateActor } from "@/lib/modules/real-estate-access";
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   getBrokerProperty,
@@ -15,13 +17,32 @@ type RouteContext = {
 };
 
 export async function GET(_: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, message: "No autenticado." }, { status: 401 });
+  let actor: Awaited<ReturnType<typeof requireRealEstateActor>>;
+
+  try {
+    actor = await requireRealEstateActor();
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return Response.json(
+        {
+          ok: false,
+          message: "Acceso inmobiliario no autorizado.",
+        },
+        {
+          status: error.status,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    throw error;
   }
 
+
   const { id } = await context.params;
-  const item = await getBrokerProperty(session.user.id, id);
+  const item = await getBrokerProperty(actor.id, id);
 
   if (!item) {
     return NextResponse.json({ ok: false, message: "Propiedad no encontrada." }, { status: 404 });
@@ -31,13 +52,47 @@ export async function GET(_: Request, context: RouteContext) {
 }
 
 export async function PATCH(req: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, message: "No autenticado." }, { status: 401 });
+  let actor: Awaited<ReturnType<typeof requireRealEstateActor>>;
+
+  try {
+    actor = await requireRealEstateActor();
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return Response.json(
+        {
+          ok: false,
+          message: "Acceso inmobiliario no autorizado.",
+        },
+        {
+          status: error.status,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    throw error;
   }
+
 
   const { id } = await context.params;
   const body = await req.json();
+
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    (
+      body.published !== undefined &&
+      typeof body.published !== "boolean"
+    )
+  ) {
+    return NextResponse.json(
+      { ok: false, message: "Datos de publicacion invalidos." },
+      { status: 400 }
+    );
+  }
 
   console.log("========== PATCH ==========");
   console.log("id:", id);
@@ -47,7 +102,7 @@ export async function PATCH(req: Request, context: RouteContext) {
 
   try {
     console.log("A: antes de updateBrokerProperty");
-    const item = await updateBrokerProperty(session.user.id, id, body, session.user.role);
+    const item = await updateBrokerProperty(actor.id, id, body, actor.role);
     console.log("B: updateBrokerProperty terminó");
     console.log("UPDATE RETURNED:", item?.id);
 
@@ -149,19 +204,48 @@ export async function PATCH(req: Request, context: RouteContext) {
 
     return NextResponse.json({ ok: true, item: normalized });
   } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return NextResponse.json(
+        { ok: false, message: error.message },
+        {
+          status: error.status,
+          headers: { "Cache-Control": "private, no-store" },
+        }
+      );
+    }
+
     const message = error instanceof Error ? error.message : "PATCH_FAILED";
     return NextResponse.json({ ok: false, message }, { status: 400 });
   }
 }
 
 export async function DELETE(_: Request, context: RouteContext) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, message: "No autenticado." }, { status: 401 });
+  let actor: Awaited<ReturnType<typeof requireRealEstateActor>>;
+
+  try {
+    actor = await requireRealEstateActor();
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      return Response.json(
+        {
+          ok: false,
+          message: "Acceso inmobiliario no autorizado.",
+        },
+        {
+          status: error.status,
+          headers: {
+            "Cache-Control": "private, no-store",
+          },
+        }
+      );
+    }
+
+    throw error;
   }
 
+
   const { id } = await context.params;
-  const deletedId = await deleteBrokerProperty(session.user.id, id);
+  const deletedId = await deleteBrokerProperty(actor.id, id);
 
   if (!deletedId) {
     return NextResponse.json({ ok: false, message: "Propiedad no encontrada." }, { status: 404 });

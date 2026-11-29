@@ -1,4 +1,53 @@
+import type { ListingCategory } from "@/lib/listings/categories";
+
+type ContactCategory = "REAL_ESTATE" | ListingCategory;
+
+const CONTACT_COPY: Record<
+  ContactCategory,
+  {
+    asset: string;
+    description: string;
+  }
+> = {
+  REAL_ESTATE: {
+    asset: "la siguiente propiedad",
+    description:
+      "Agenda una visita, solicita brochure o recibe atención personalizada para esta propiedad.",
+  },
+  YACHTS: {
+    asset: "la siguiente embarcación",
+    description:
+      "Solicita información técnica, disponibilidad, brochure o atención personalizada para esta embarcación.",
+  },
+  AVIATION: {
+    asset: "la siguiente aeronave",
+    description:
+      "Solicita especificaciones técnicas, documentación y disponibilidad de esta aeronave.",
+  },
+  AUTOMOBILES: {
+    asset: "el siguiente automóvil",
+    description:
+      "Consulta especificaciones, historial, disponibilidad y condiciones comerciales.",
+  },
+  MOTORCYCLES: {
+    asset: "la siguiente motocicleta",
+    description:
+      "Consulta especificaciones, disponibilidad y condiciones comerciales.",
+  },
+  WATCHES: {
+    asset: "la siguiente pieza de relojería",
+    description:
+      "Solicita información sobre referencia, documentación, procedencia y disponibilidad.",
+  },
+  ART_ANTIQUES: {
+    asset: "la siguiente pieza de colección",
+    description:
+      "Solicita información sobre autoría, procedencia, documentación y disponibilidad.",
+  },
+};
+
 type Props = {
+  category?: ContactCategory;
   title: string;
   location?: string;
   price?: string;
@@ -6,18 +55,30 @@ type Props = {
 };
 
 export default function ContactCTA({
+  category = "REAL_ESTATE",
   title,
   location,
   price,
   propertyUrl,
 }: Props) {
+  const copy = CONTACT_COPY[category];
+
+  const commercialContext =
+    category === "REAL_ESTATE"
+      ? ""
+      : [
+          `Categoría: ${category}`,
+          location ? `Ubicación: ${location}` : "",
+          price ? `Precio: ${price}` : "",
+        ].filter(Boolean).join("\n");
+
   const message = `Hola.
 
-Deseo conocer más detalles sobre la siguiente propiedad de Private Estates Mexico:
+Deseo conocer más detalles sobre ${copy.asset} de Private Estates Mexico:
 
 ${title}
 
-${propertyUrl ?? ""}
+${propertyUrl ?? ""}${commercialContext ? "\n\n" + commercialContext : ""}
 
 Agradeceré que un asesor se ponga en contacto conmigo.`;
 
@@ -38,8 +99,7 @@ Agradeceré que un asesor se ponga en contacto conmigo.`;
           </h3>
 
           <p className="mt-4 max-w-md text-sm leading-7 text-[#b8afa3] md:text-sm">
-            Agenda una visita, solicita brochure o recibe atención personalizada
-            para esta propiedad.
+            {copy.description}
           </p>
         </div>
 

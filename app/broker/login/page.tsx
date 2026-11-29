@@ -26,6 +26,15 @@ export default function BrokerLoginPage() {
 
         <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
           <LoginForm />
+
+          <div className="mt-5 text-center">
+            <Link
+              href="/broker/resend-verification"
+              className="text-sm text-[#d4bd8b] underline underline-offset-4"
+            >
+              ¿No recibiste el correo de verificación?
+            </Link>
+          </div>
         </div>
       </div>
     </main>

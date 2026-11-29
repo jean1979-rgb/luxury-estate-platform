@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import VideoPlayer from "@/components/VideoPlayer";
+import { usePropertyVideoIntelligence } from "@/components/intelligence/PropertyVideoIntelligence";
 
 type PropertyVideoTeaserProps = {
   propertyId: string;
@@ -19,6 +20,7 @@ export default function PropertyVideoTeaser({
   onClose,
 }: PropertyVideoTeaserProps) {
   const [open, setOpen] = useState(false);
+  const captureVideo = usePropertyVideoIntelligence();
 
   useEffect(() => {
     if (!videoUrl || !propertyId) return;
@@ -70,6 +72,7 @@ export default function PropertyVideoTeaser({
           <div className="overflow-hidden rounded-[18px] border border-white/10">
             <VideoPlayer
               src={videoUrl}
+              onPlaybackStart={() => captureVideo?.("PLAY")}
               poster={videoPoster}
               className="aspect-video w-full object-cover"
             />
@@ -97,6 +100,7 @@ export default function PropertyVideoTeaser({
             <button
               type="button"
               onClick={() => {
+                  captureVideo?.("SELECT");
   setOpen(false);
   window.dispatchEvent(new Event("open-property-video"));
   onClose?.();

@@ -1,3 +1,11 @@
+import {
+  requireModuleActor,
+  requireModuleAccess,
+  isModuleEnforcementEnabled,
+  ModuleAccessError,
+} from "@/lib/modules/access";
+
+import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import NewBrokerPropertyButton from "@/components/broker/NewBrokerPropertyButton";
@@ -8,6 +16,24 @@ import LogoutButton from "@/components/auth/LogoutButton";
 
 export default async function BrokerPropertiesPage() {
   const session = await auth();
+
+  try {
+    if (isModuleEnforcementEnabled()) {
+      await requireModuleAccess("REAL_ESTATE");
+    } else {
+      await requireModuleActor();
+    }
+  } catch (error) {
+    if (error instanceof ModuleAccessError) {
+      redirect(
+        error.status === 401
+          ? "/broker/login"
+          : "/broker"
+      );
+    }
+
+    throw error;
+  }
 
   if (!session?.user?.id) {
     return null;
