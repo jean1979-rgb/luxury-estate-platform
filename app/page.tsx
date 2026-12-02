@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import { getPublicHomeHero } from "@/lib/public-home";
+import { getPublicDestinations } from "@/lib/public-destinations";
 import SeamlessVideoHero from "@/components/SeamlessVideoHero";
 
 const verticals = [
@@ -58,7 +59,14 @@ const verticals = [
 ] as const;
 
 export default async function PrivateEstatesHome() {
-  const hero = await getPublicHomeHero();
+  const [hero, allDestinations] = await Promise.all([
+    getPublicHomeHero(),
+    getPublicDestinations(),
+  ]);
+
+  const destinations = allDestinations.filter(
+    (destination) => destination.status === "published"
+  );
 
   return (
     <main className="min-h-screen bg-[#080808] text-[#f5f1eb]">
@@ -266,6 +274,73 @@ export default async function PrivateEstatesHome() {
               </div>
             </div>
           </div>
+
+
+          {/* ESTATE_PUBLIC_DESTINATIONS */}
+
+          {destinations.length > 0 && (
+            <section className="relative my-12 border-t border-white/15 pt-10">
+
+              <p className="text-[9px] uppercase tracking-[0.42em] text-[#d6c3a1]">
+                Private Estates Real Estate
+              </p>
+
+              <h2
+                className="mt-3 text-4xl font-light text-white"
+                style={{ fontFamily: "CormorantPEM, Georgia, serif" }}
+              >
+                Destinos residenciales
+              </h2>
+
+              <p className="mt-3 text-sm font-light text-white/55">
+                Descubre nuestra selección de destinos y propiedades excepcionales.
+              </p>
+
+              <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+                {destinations.map((destination) => (
+                  <Link
+                    key={destination.href}
+                    href={destination.href}
+                    className="group relative block min-h-[280px] overflow-hidden border border-white/15"
+                  >
+                    <img
+                      src={destination.image}
+                      alt={destination.name}
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
+
+                    <div className="relative flex min-h-[280px] flex-col justify-end p-7">
+
+                      <p className="text-[9px] uppercase tracking-[0.3em] text-[#d6c3a1]">
+                        Real Estate Collection
+                      </p>
+
+                      <h3
+                        className="mt-2 text-4xl font-light text-white"
+                        style={{ fontFamily: "CormorantPEM, Georgia, serif" }}
+                      >
+                        {destination.name}
+                      </h3>
+
+                      <p className="mt-3 line-clamp-2 text-xs leading-5 text-white/70">
+                        {destination.text}
+                      </p>
+
+                      <span className="mt-5 text-[9px] uppercase tracking-[0.25em] text-[#d6c3a1]">
+                        Explorar destino →
+                      </span>
+
+                    </div>
+                  </Link>
+                ))}
+
+              </div>
+            </section>
+          )}
 
           <footer className="flex items-center justify-between border-t border-white/10 pt-5 text-[7px] uppercase tracking-[0.32em] text-white/28">
             <p>Private Estates México</p>
