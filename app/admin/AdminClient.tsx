@@ -139,6 +139,7 @@ type UploadFolder = "cover" | "gallery" | "scenes360" | "video";
 
 
 const SALE_ZONES = [
+  { slug: "bosque-real", label: "Bosque Real" },
   { slug: "real-diamante", label: "Real Diamante" },
   { slug: "las-brisas-hillside-estates", label: "Las Brisas & Hillside estates" },
   { slug: "beachfront-residences", label: "Beachfront residences" },
