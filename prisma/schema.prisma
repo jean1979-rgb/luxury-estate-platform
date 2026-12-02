@@ -61,6 +61,7 @@ model BrokerProfile {
 }
 
 model BrokerProperty {
+  developmentDetails Json?
   intelligenceEvents IntelligenceEvent[]
   zoneSlug   String?
   zoneLabel  String?

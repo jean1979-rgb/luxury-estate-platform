@@ -81,6 +81,7 @@ export type AdminPropertySource = {
 };
 
 export type AdminPropertyRecord = {
+  developmentDetails?: unknown;
   id: string;
   title: string;
   slug: string;

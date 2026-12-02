@@ -30,6 +30,7 @@ export function buildPropertyPayload({
 
   return {
     ...form,
+    developmentDetails: form.developmentDetails ?? undefined,
     slug: slugify(form.slug || form.title || form.id || "propiedad"),
     zoneSlug: String(form.zoneSlug || "").trim(),
     zoneLabel: String(form.zoneLabel || "").trim(),

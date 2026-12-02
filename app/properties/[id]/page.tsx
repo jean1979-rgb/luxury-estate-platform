@@ -1,3 +1,4 @@
+import DevelopmentDetails from "@/components/DevelopmentDetails";
 import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
 export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
@@ -389,6 +390,8 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               videoPoster={property.videoPoster ?? safeCoverImage}
             />
           ) : null}
+
+      <DevelopmentDetails data={property.developmentDetails} />
         </div>
 
         <aside className="min-w-0 h-fit space-y-5 md:sticky md:top-24 md:space-y-8">

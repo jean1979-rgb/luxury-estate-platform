@@ -314,6 +314,7 @@ const { handleUpload } = useAdminUploads({
       videoType: item.videoType ? item.videoType : "upload",
       scenes360: Array.isArray(item.scenes360) ? item.scenes360 : [],
       description: item.description || "",
+      developmentDetails: item.developmentDetails,
       featured: item.featured,
       published: item.published,
       luxuryScore: item.luxuryScore,
@@ -1257,6 +1258,65 @@ const { handleUpload } = useAdminUploads({
             </div>
 
             <div className="mt-8">
+              {/* ESTATE_ADMIN_DETAILS */}
+              <details
+                key={form.id}
+                className="mb-8 rounded-xl border border-white/10 p-5"
+              >
+                <summary className="cursor-pointer text-lg">
+                  Información del desarrollo
+                </summary>
+
+                <p className="my-4 text-sm opacity-70">
+                  Arquitectura, tipologías, amenidades,
+                  planos y referencias comerciales.
+                </p>
+
+                <textarea
+                  key={form.id + JSON.stringify(form.developmentDetails ?? null)}
+                  rows={20}
+                  defaultValue={
+                    form.developmentDetails
+                      ? JSON.stringify(form.developmentDetails, null, 2)
+                      : ""
+                  }
+                  className="w-full rounded-lg border border-white/20 bg-black/20 p-4 font-mono text-xs"
+                  onChange={(event) => {
+                    const field = event.currentTarget;
+                    try {
+                      const value = JSON.parse(field.value);
+
+                      if (!value || typeof value !== "object" || Array.isArray(value)) {
+                        throw new Error("INVALID");
+                      }
+
+                      field.setCustomValidity("");
+                    } catch {
+                      field.setCustomValidity("JSON invÃ�lido");
+                    }
+                  }}
+                  onBlur={(event) => {
+                    const field = event.currentTarget;
+                    try {
+                      const value = JSON.parse(field.value);
+
+                      if (!value || typeof value !== "object" || Array.isArray(value)) {
+                        throw new Error("INVALID");
+                      }
+
+                      field.setCustomValidity("");
+
+                      setForm(prev => ({
+                        ...prev,
+                        developmentDetails: value
+                      }));
+                    } catch {
+                      field.reportValidity();
+                    }
+                  }}
+                />
+              </details>
+
               <AdminMediaTabs
                   studioPropertyId={forcedPropertyId}
                   form={form}

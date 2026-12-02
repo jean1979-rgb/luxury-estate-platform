@@ -54,6 +54,7 @@ export async function GET() {
 
   const normalized = items.map((item: any) => ({
     id: item.id,
+    developmentDetails: item.developmentDetails,
     title: item.title,
     slug: item.slug,
     status: item.status === "published" ? "published" : item.status === "archived" ? "archived" : "draft",
@@ -197,6 +198,23 @@ export async function POST(req: Request) {
 
     const { updateBrokerProperty } = await import("@/lib/services/properties");
 
+    if (body.developmentDetails !== undefined) {
+      const details = body.developmentDetails;
+
+      if (
+        actor.role !== "ADMIN" ||
+        !details ||
+        typeof details !== "object" ||
+        Array.isArray(details) ||
+        JSON.stringify(details).length > 500000
+      ) {
+        return NextResponse.json(
+          { ok: false, message: "Información de desarrollo invÃ�lida o no autorizada." },
+          { status: 400 }
+        );
+      }
+    }
+
     const id = body.id;
 
     if (!id) {
@@ -251,6 +269,9 @@ export async function POST(req: Request) {
         data: {
           id,
           ownerBrokerId: actor.id,
+          ...(body.developmentDetails !== undefined
+            ? { developmentDetails: body.developmentDetails }
+            : {}),
           title: String(body.title || "Propiedad").trim() || "Propiedad",
           slug: createSlug,
           status: body.published ? "published" : "draft",
@@ -327,6 +348,7 @@ export async function POST(req: Request) {
 
     const normalized = {
       id: updated.id,
+      developmentDetails: updated.developmentDetails,
       title: updated.title,
       slug: updated.slug,
       status: updated.status,

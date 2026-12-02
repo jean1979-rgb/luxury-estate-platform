@@ -86,6 +86,7 @@ export function useAdminBootstrap({
           pemFactors: first.pemFactors || {},
           materials: Array.isArray(first.materials) ? first.materials : [],
           description: first.description,
+          developmentDetails: first.developmentDetails,
         });
       }
     } catch (error) {

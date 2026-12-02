@@ -63,6 +63,7 @@ export function applyPropertyResult(params: {
       pemFactors: saved.pemFactors || {},
       materials: Array.isArray(saved.materials) ? saved.materials : [],
       description: saved.description,
+      developmentDetails: saved.developmentDetails,
     });
   }
 

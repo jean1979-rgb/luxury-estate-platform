@@ -111,6 +111,21 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
 
   const isTokko = existing.sourceProvider === "TOKKO";
 
+  const developmentDetails = body.developmentDetails === undefined
+    ? undefined
+    : asJsonObject(body.developmentDetails);
+
+  if (
+    body.developmentDetails !== undefined &&
+    (
+      !effectiveIsAdmin ||
+      !developmentDetails ||
+      JSON.stringify(developmentDetails).length > 500000
+    )
+  ) {
+    throw new Error("INVALID_DEVELOPMENT_DETAILS");
+  }
+
   const title = asTrimmedString(body.title);
   if (!title) {
     throw new Error("TITLE_REQUIRED");
@@ -209,6 +224,9 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
       pdfAssignments,
       tagline: tagline || null,
       description: description || null,
+      ...(developmentDetails
+        ? { developmentDetails }
+        : {}),
 
       videoUrl: body.videoUrl !== undefined ? asOptionalString(body.videoUrl) : undefined,
       videoPoster: body.videoPoster !== undefined ? asOptionalString(body.videoPoster) : undefined,
