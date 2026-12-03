@@ -1,3 +1,4 @@
+import LuxuryMapFeature from "@/components/LuxuryMapFeature";
 import PublicDevelopmentCollection from "@/components/PublicDevelopmentCollection";
 import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
@@ -64,6 +65,25 @@ export default async function HomePage() {
               >
                 Desarrollos
               </Link>
+              <Link
+                href="/mapa"
+                className="inline-flex items-center gap-2 border border-[#c5aa78]/60 px-3 py-2 text-xs uppercase tracking-[0.12em] text-[#d6c3a1] transition hover:bg-[#c5aa78] hover:text-black"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+                Luxury Map
+              </Link>
+
 
               <a href="#partners" className="text-sm text-white/78 transition hover:text-white">
                 Partners
@@ -108,6 +128,25 @@ export default async function HomePage() {
               >
                 Desarrollos
               </Link>
+              <Link
+                href="/mapa"
+                className="inline-flex items-center gap-2 border border-[#c5aa78]/60 px-3 py-2 text-xs uppercase tracking-[0.12em] text-[#d6c3a1] transition hover:bg-[#c5aa78] hover:text-black"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+                Luxury Map
+              </Link>
+
 
               <a href="#partners" className="text-sm text-white/78 transition hover:text-white">
                 Partners
@@ -210,7 +249,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <PublicDevelopmentCollection limit={6} />
+      <LuxuryMapFeature />
+<PublicDevelopmentCollection limit={6} />
       <section id="destinations" className="border-b border-white/10 bg-[#0d0d0d] px-6 py-16 md:px-10 md:py-20">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-3xl">

@@ -25,7 +25,7 @@ export default function DevelopmentsPage() {
           <Link href="/desarrollos" className="text-[#d6c3a1]">
             Desarrollos
           </Link>
-          <Link href="/mapa">Mapa</Link>
+          <Link href="/mapa" className="text-[#d6c3a1]">Luxury Map ↗</Link>
         </nav>
       </header>
 

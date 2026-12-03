@@ -37,7 +37,7 @@ function normalizeCity(city: string) {
 
 export default function PremiumPropertyMap({
   properties,
-  heading = "Explora México",
+  heading = "Luxury Map",
   initialCity = ""
 }: {
   properties: PremiumMapProperty[];

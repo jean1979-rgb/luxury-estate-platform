@@ -5,7 +5,7 @@ import PremiumPropertyMap from "@/components/maps/PremiumPropertyMap";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Mapa de propiedades | Private Estates México",
+  title: "Luxury Map | Private Estates México",
   description: "Explora nuestra colección inmobiliaria por ubicación."
 };
 
