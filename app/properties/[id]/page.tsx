@@ -1,3 +1,4 @@
+import SinglePropertyMap from "@/components/maps/SinglePropertyMap";
 import DevelopmentDetails from "@/components/DevelopmentDetails";
 import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
 export const dynamic = "force-dynamic";
@@ -117,7 +118,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
     },
   });
 
-  
+
 
 
   if (!property) {
@@ -187,6 +188,32 @@ export default async function PropertyDetailPage({ params }: PageProps) {
   }
 
   const safeLocation = formatPublicLocation(property.location);
+
+  const developmentData = property.developmentDetails as {
+    name?: string;
+    inventory?: unknown[];
+    projectedUnits?: number;
+    commercialReference?: { priceFrom?: number };
+  } | null;
+
+  const isDevelopment = Boolean(
+    developmentData?.name ||
+    developmentData?.projectedUnits ||
+    developmentData?.inventory?.length
+  );
+
+  const developmentPrice =
+    developmentData?.commercialReference?.priceFrom;
+
+  const developmentPriceLabel =
+    typeof developmentPrice === "number"
+      ? `Desde ${developmentPrice.toLocaleString("es-MX", {
+          style: "currency",
+          currency: "MXN",
+          maximumFractionDigits: 0
+        })} MXN`
+      : "Precio bajo solicitud";
+
   const safePrice = formatPropertyPrice(property.price);
   const safeBedrooms = property.bedrooms ?? 0;
   const safeBathrooms = property.bathrooms ?? 0;
@@ -252,11 +279,11 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
             <div className="mt-5 md:hidden">
               <p className="text-[1.55rem] font-light leading-none text-white">
-                {safePrice} MXN
+                {isDevelopment ? developmentPriceLabel : `${safePrice} MXN`}
               </p>
 
               <p className="mt-3 text-[13px] leading-6 text-white/80">
-                {safeBedrooms} Recámaras · {safeBathrooms} Baños · {areaLabel}
+                {isDevelopment ? "Desarrollo residencial" : `${safeBedrooms} Recámaras · ${safeBathrooms} Baños · ${areaLabel}`}
               </p>
 
               <p className="mt-2 max-w-[92%] text-[12px] leading-5 text-white/55">
@@ -269,8 +296,13 @@ export default async function PropertyDetailPage({ params }: PageProps) {
                 {safeLocation}
               </span>
               <span className="rounded-full border border-white/15 px-4 py-2">
-                {safePrice}
+                {isDevelopment ? developmentPriceLabel : safePrice}
               </span>
+              {isDevelopment ? (
+                <span className="rounded-full border border-white/15 px-4 py-2">
+                  Desarrollo residencial
+                </span>
+              ) : (<>
               <span className="rounded-full border border-white/15 px-4 py-2">
                 {safeBedrooms} recámaras
               </span>
@@ -280,6 +312,8 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               <span className="rounded-full border border-white/15 px-4 py-2">
                 {areaLabel}
               </span>
+              </>)}
+
             </div>
           </div>
         </div>
@@ -432,6 +466,34 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               propertyUrl={`https://privateestatesmexico.com/properties/${property.slug || property.id}`}
             />
           </div>
+
+          {/* PEM_GEOGRAPHIC_MAP_V1 */}
+          {property.latitude != null &&
+           property.longitude != null &&
+           Number.isFinite(Number(property.latitude)) &&
+           Number.isFinite(Number(property.longitude)) &&
+           Math.abs(Number(property.latitude)) <= 90 &&
+           Math.abs(Number(property.longitude)) <= 180 &&
+           !(Number(property.latitude) === 0 &&
+             Number(property.longitude) === 0) && (
+            <section className="rounded-[28px] border border-white/10 bg-white/[0.03] p-5">
+              <p className="text-[10px] uppercase tracking-[0.35em] text-[#c5a46d]">
+                Location
+              </p>
+              <h2 className="mb-5 mt-3 text-2xl font-light">
+                Ubicación
+              </h2>
+              <SinglePropertyMap
+                latitude={Number(property.latitude)}
+                longitude={Number(property.longitude)}
+                title={property.title}
+              />
+              <p className="mt-4 text-sm text-white/50">
+                {safeLocation}
+              </p>
+            </section>
+          )}
+
         </aside>
       </section>
     </main>

@@ -37,13 +37,24 @@ export function useAdminSave({
         slugify
       );
 
-    const payload = buildPropertyPayload({
+    const basePayload = buildPropertyPayload({
         form,
         normalizedScenes,
         sceneIdAliases,
         slugify,
       });
 
+
+      const payload = {
+        ...basePayload,
+        ...(form.latitude === undefined &&
+            form.longitude === undefined
+          ? {}
+          : {
+              latitude: form.latitude,
+              longitude: form.longitude,
+            }),
+      };
 
       const result = await saveProperty({
         payload,

@@ -1,3 +1,4 @@
+import { parseGeographicUpdate } from "@/lib/geographic";
 import { ModuleAccessError } from "@/lib/modules/access";
 import {
   requireRealEstateActor,
@@ -55,6 +56,8 @@ export async function GET() {
   const normalized = items.map((item: any) => ({
     id: item.id,
     developmentDetails: item.developmentDetails,
+      latitude: item.latitude == null ? null : Number(item.latitude),
+      longitude: item.longitude == null ? null : Number(item.longitude),
     title: item.title,
     slug: item.slug,
     status: item.status === "published" ? "published" : item.status === "archived" ? "archived" : "draft",
@@ -196,6 +199,22 @@ export async function POST(req: Request) {
       );
     }
 
+    let geographic;
+
+    try {
+      geographic = parseGeographicUpdate(body);
+    } catch (error) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: error instanceof Error
+            ? error.message
+            : "Ubicación inválida."
+        },
+        { status: 400 }
+      );
+    }
+
     const { updateBrokerProperty } = await import("@/lib/services/properties");
 
     if (body.developmentDetails !== undefined) {
@@ -269,6 +288,7 @@ export async function POST(req: Request) {
         data: {
           id,
           ownerBrokerId: actor.id,
+          ...geographic,
           ...(body.developmentDetails !== undefined
             ? { developmentDetails: body.developmentDetails }
             : {}),
@@ -349,6 +369,8 @@ export async function POST(req: Request) {
     const normalized = {
       id: updated.id,
       developmentDetails: updated.developmentDetails,
+      latitude: updated.latitude == null ? null : Number(updated.latitude),
+      longitude: updated.longitude == null ? null : Number(updated.longitude),
       title: updated.title,
       slug: updated.slug,
       status: updated.status,

@@ -81,6 +81,8 @@ export type AdminPropertySource = {
 };
 
 export type AdminPropertyRecord = {
+  latitude?: number | null;
+  longitude?: number | null;
   developmentDetails?: unknown;
   id: string;
   title: string;

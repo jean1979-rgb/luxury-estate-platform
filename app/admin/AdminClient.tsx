@@ -1,5 +1,7 @@
 "use client";
 
+import GeographicEditor from "@/components/maps/GeographicEditor";
+
 import { useMemo, useState, useEffect, useCallback, type SetStateAction } from "react";
 import { useAdminPropertyEditor } from "@/hooks/admin/useAdminPropertyEditor";
 import { useAdminBootstrap } from "@/hooks/admin/useAdminBootstrap";
@@ -68,6 +70,8 @@ function normalizeAdminForm(value: Partial<AdminPropertyInput> | null | undefine
     status: raw.status ?? "draft",
     propertyType: raw.propertyType ?? EMPTY_ADMIN_PROPERTY.propertyType,
     location: raw.location ?? "",
+    latitude: raw.latitude,
+    longitude: raw.longitude,
     zoneSlug: raw.zoneSlug ?? "",
     zoneLabel: raw.zoneLabel ?? "",
     price: raw.price ?? "",
@@ -155,7 +159,7 @@ export default function AdminClient({ forcedPropertyId }: { forcedPropertyId?: s
     "Piedra Natural": true,
   });
   const [items, setItems] = useState<AdminPropertyRecord[]>([]);
-  
+
   const { form, dispatch } = useAdminPropertyEditor(EMPTY_ADMIN_PROPERTY);
 
   const setForm = (next: SetStateAction<AdminPropertyInput>) => {
@@ -240,7 +244,7 @@ const { handleUpload } = useAdminUploads({
     return found || null;
   }, [items, selectedId]);
 
-  
+
   function handleChange<K extends keyof AdminPropertyInput>(key: K, value: AdminPropertyInput[K]) {
     dispatch({ type: "PATCH_FIELD", key, value });
   }
@@ -291,6 +295,8 @@ const { handleUpload } = useAdminUploads({
       status: item.status,
       propertyType: item.propertyType,
       location: item.location,
+      latitude: item.latitude,
+      longitude: item.longitude,
       zoneSlug: item.zoneSlug || "",
       zoneLabel: item.zoneLabel || "",
       price: item.price,
@@ -843,6 +849,23 @@ const { handleUpload } = useAdminUploads({
   </select>
 </label>
 
+              <div style={{ gridColumn: "1 / -1", marginTop: 20 }}>
+                <GeographicEditor
+                  key={selectedId}
+                  dark
+                  latitude={form.latitude}
+                  longitude={form.longitude}
+                  onChange={(point) => {
+                    setForm((current) => ({
+                      ...current,
+                      latitude: point?.latitude ?? null,
+                      longitude: point?.longitude ?? null,
+                    }));
+                  }}
+                />
+              </div>
+
+
 
 
 <label className="block md:col-span-2">
@@ -945,7 +968,7 @@ const { handleUpload } = useAdminUploads({
                   </div>
                 </div>
 
-                
+
               </section>
 
 
@@ -1355,7 +1378,7 @@ const { handleUpload } = useAdminUploads({
                   onAddHotspot={addHotspotAtCoords}
                   onUpdateHotspot={updateHotspot}
                   onRemoveHotspot={removeHotspot}
-                  
+
                   onSave={handleSave}
                   saving={saving}
                   yawToPercent={yawToPercent}

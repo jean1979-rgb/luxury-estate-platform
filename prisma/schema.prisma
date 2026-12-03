@@ -61,6 +61,8 @@ model BrokerProfile {
 }
 
 model BrokerProperty {
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
   developmentDetails Json?
   intelligenceEvents IntelligenceEvent[]
   zoneSlug   String?

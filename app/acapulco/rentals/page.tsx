@@ -1,3 +1,4 @@
+import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import PropertyCard from "@/components/PropertyCard";
@@ -221,6 +222,18 @@ export default async function AcapulcoRentalsPage({
           </section>
         )}
       </div>
-    </main>
+
+      <section className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-5 px-6 py-12">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#b99c68]">
+            Private Estates México
+          </p>
+          <h2 className="mt-3 text-2xl font-light">
+            Explora las ubicaciones
+          </h2>
+        </div>
+        <MapDestinationLink city="Acapulco" />
+      </section>
+</main>
   );
 }

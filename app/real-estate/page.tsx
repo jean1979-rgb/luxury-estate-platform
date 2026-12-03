@@ -1,3 +1,4 @@
+import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { getPublicHomeHero } from "@/lib/public-home";
@@ -117,7 +118,7 @@ export default async function HomePage() {
               >
                 Entrar a {hero.featuredDestinationName}
               </Link>
-            
+
                 </nav>
               </details>
 
@@ -252,7 +253,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      
+
       <section className="relative border-b border-white/10 bg-[#050505] px-6 py-24 md:px-10 md:py-32">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-3xl">
@@ -442,6 +443,18 @@ export default async function HomePage() {
           </p>
         </div>
       </section>
-    </main>
+
+      <section className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-5 px-6 py-12">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#b99c68]">
+            Private Estates México
+          </p>
+          <h2 className="mt-3 text-2xl font-light">
+            Explora las ubicaciones
+          </h2>
+        </div>
+        <MapDestinationLink />
+      </section>
+</main>
   );
 }

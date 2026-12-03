@@ -1,3 +1,4 @@
+import { parseGeographicUpdate } from "@/lib/geographic";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
@@ -109,6 +110,8 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
     : await getBrokerProperty(userId, id);
   if (!existing) return null;
 
+  const geographic = parseGeographicUpdate(body);
+
   const isTokko = existing.sourceProvider === "TOKKO";
 
   const developmentDetails = body.developmentDetails === undefined
@@ -202,6 +205,7 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
   return prisma.brokerProperty.update({
     where: { id: existing.id },
     data: {
+      ...geographic,
       title,
       slug,
       status: published ? "published" : "draft",

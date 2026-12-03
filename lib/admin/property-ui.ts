@@ -34,6 +34,8 @@ export function applyPropertyResult(params: {
       status: saved.status,
       propertyType: saved.propertyType,
       location: saved.location,
+      latitude: saved.latitude,
+      longitude: saved.longitude,
       zoneSlug: saved.zoneSlug || "",
       zoneLabel: saved.zoneLabel || "",
       price: saved.price,

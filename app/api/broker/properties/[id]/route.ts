@@ -1,3 +1,4 @@
+import { parseGeographicUpdate } from "@/lib/geographic";
 import { ModuleAccessError } from "@/lib/modules/access";
 import { requireRealEstateActor } from "@/lib/modules/real-estate-access";
 
@@ -79,6 +80,21 @@ export async function PATCH(req: Request, context: RouteContext) {
   const { id } = await context.params;
   const body = await req.json();
 
+    try {
+      parseGeographicUpdate(body);
+    } catch (error) {
+      return Response.json(
+        {
+          ok: false,
+          message: error instanceof Error
+            ? error.message
+            : "Ubicación inválida."
+        },
+        { status: 400 }
+      );
+    }
+
+
   if (
     !body ||
     typeof body !== "object" ||
@@ -142,6 +158,8 @@ export async function PATCH(req: Request, context: RouteContext) {
       status: hydrated.status === "published" ? "published" : hydrated.status === "archived" ? "archived" : "draft",
       propertyType: hydrated.propertyType || "villa",
       location: hydrated.location || "",
+      latitude: hydrated.latitude == null ? null : Number(hydrated.latitude),
+      longitude: hydrated.longitude == null ? null : Number(hydrated.longitude),
       zoneSlug: hydrated.zoneSlug || "",
       zoneLabel: hydrated.zoneLabel || "",
       price: hydrated.price || "",

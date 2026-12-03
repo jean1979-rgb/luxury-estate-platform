@@ -1,0 +1,97 @@
+
+.pem-property-hover {
+  z-index: 30;
+}
+
+.pem-property-hover .maplibregl-popup-content {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #151515;
+  color: #f5f1e8;
+  border: 1px solid #c5aa7890;
+  box-shadow: 0 12px 45px #0009;
+}
+
+.pem-property-hover .maplibregl-popup-tip {
+  border-top-color: #c5aa78;
+  border-bottom-color: #c5aa78;
+}
+
+.pem-hover-card {
+  display: block;
+  width: 280px;
+  color: #f5f1e8;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.pem-hover-photo {
+  width: 100%;
+  height: 175px;
+  background: #202020;
+  color: #c5aa78;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  letter-spacing: .18em;
+  overflow: hidden;
+}
+
+.pem-hover-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pem-hover-content {
+  padding: 17px 18px 19px;
+}
+
+.pem-hover-brand {
+  display: block;
+  color: #c5aa78;
+  font-size: 9px;
+  letter-spacing: .22em;
+  margin-bottom: 9px;
+}
+
+.pem-hover-content h3 {
+  color: #f5f1e8;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.35;
+  margin: 0 0 8px;
+}
+
+.pem-hover-content p {
+  color: #aaa59b;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.pem-hover-link {
+  display: block;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff18;
+  color: #c5aa78;
+  font-size: 10px;
+  letter-spacing: .09em;
+}
+
+.pem-hover-card:hover .pem-hover-link {
+  color: #f1d8a7;
+}
+
+@media (max-width: 600px) {
+  .pem-hover-card {
+    width: 230px;
+  }
+
+  .pem-hover-photo {
+    height: 140px;
+  }
+}

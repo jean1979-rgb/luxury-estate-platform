@@ -1,3 +1,4 @@
+import DevelopmentCommercial from "./DevelopmentCommercial";
 
 type Row = Record<string, unknown>;
 
@@ -45,7 +46,7 @@ export default function DevelopmentDetails({
 
   const d = object(data);
 
-  if (!d.projectedUnits) return null;
+  if (!d.projectedUnits) return <DevelopmentCommercial data={data} showVideos />;
 
   const specs = object(d.specifications);
   const finishes = object(d.finishes);
