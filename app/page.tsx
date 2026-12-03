@@ -1,6 +1,3 @@
-import LuxuryMapFeature from "@/components/LuxuryMapFeature";
-import PublicDevelopmentCollection from "@/components/PublicDevelopmentCollection";
-import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
 
 import Link from "next/link";
@@ -123,33 +120,7 @@ export default async function PrivateEstatesHome() {
               </p>
             </div>
 
-              <Link
-                href="/desarrollos"
-                className="border border-[#d6c3a1]/45 px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-[#d6c3a1] transition hover:bg-[#d6c3a1] hover:text-black"
-              >
-                Desarrollos
-              </Link>
-              <Link
-                href="/mapa"
-                className="inline-flex items-center gap-2 border border-[#c5aa78]/60 px-3 py-2 text-xs uppercase tracking-[0.12em] text-[#d6c3a1] transition hover:bg-[#c5aa78] hover:text-black"
-              >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" />
-                  <circle cx="12" cy="10" r="2.5" />
-                </svg>
-                Luxury Map
-              </Link>
-
             </header>
-
 
           <div className="grid flex-1 gap-7 py-6 sm:gap-8 sm:py-7 lg:grid-cols-[0.68fr_1.32fr] lg:gap-14 lg:py-9 xl:grid-cols-[0.62fr_1.38fr] xl:gap-16">
 
@@ -305,9 +276,6 @@ export default async function PrivateEstatesHome() {
             </div>
           </div>
 
-
-          <LuxuryMapFeature />
-<PublicDevelopmentCollection limit={6} />
           {/* ESTATE_PUBLIC_DESTINATIONS */}
 
           {destinations.length > 0 && (
@@ -396,7 +364,7 @@ export default async function PrivateEstatesHome() {
             Explora las ubicaciones
           </h2>
         </div>
-        <MapDestinationLink />
+
       </section>
 </main>
   );
