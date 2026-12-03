@@ -311,8 +311,8 @@ export default function PremiumPropertyMap({
           features: []
         },
         cluster: true,
-        clusterRadius: 55,
-        clusterMaxZoom: 16
+        clusterRadius: 35,
+        clusterMaxZoom: 12
       });
 
       map.addLayer({
@@ -443,7 +443,7 @@ export default function PremiumPropertyMap({
           feature.properties.point_count
         );
 
-        if (zoom >= 16 || map.getZoom() >= 15) {
+        if (zoom >= 13 || map.getZoom() >= 12) {
 
           const leaves = await source.getClusterLeaves(
             clusterId, count, 0
@@ -531,7 +531,7 @@ export default function PremiumPropertyMap({
 
     map.flyTo({
       center: [property.longitude, property.latitude],
-      zoom: 16,
+      zoom: 14,
       duration: 1100
     });
   }
