@@ -1,0 +1,61 @@
+html:has(.pem-luxury-map-preview),
+body:has(.pem-luxury-map-preview) {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: #0c1012 !important;
+}
+
+.pem-luxury-map-preview {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0c1012;
+}
+
+.pem-luxury-map-preview .pem-map-shell {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+
+.pem-luxury-map-preview
+.pem-map-shell > :not(:has(.maplibregl-map)):not(.maplibregl-map) {
+  display: none !important;
+}
+
+.pem-luxury-map-preview
+.pem-map-shell > :has(.maplibregl-map) {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.pem-luxury-map-preview .maplibregl-map {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.pem-luxury-map-preview
+.maplibregl-ctrl-top-right,
+.pem-luxury-map-preview
+.maplibregl-ctrl-top-left {
+  display: none !important;
+}

@@ -38,22 +38,14 @@ export default function LuxuryMapFeature() {
 
         <div className="relative overflow-hidden rounded-xl border border-[#c5aa78]/30 bg-[#111]">
           <iframe
-            src="/mapa"
+            src="/mapa/preview"
             title="Luxury Map de Private Estates México"
             loading="lazy"
             className="pointer-events-none h-[400px] w-full border-0 md:h-[470px]"
             tabIndex={-1}
           />
 
-          <Link
-            href="/mapa"
-            aria-label="Abrir Luxury Map"
-            className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/90 via-transparent to-transparent p-7"
-          >
-            <span className="border border-[#c5aa78] bg-black/80 px-6 py-4 text-[10px] uppercase tracking-[0.24em] text-[#d6c3a1] backdrop-blur">
-              Abrir mapa interactivo ↗
-            </span>
-          </Link>
+
         </div>
       </div>
     </section>
