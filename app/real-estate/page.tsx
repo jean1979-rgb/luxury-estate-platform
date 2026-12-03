@@ -1,3 +1,4 @@
+import PublicDevelopmentCollection from "@/components/PublicDevelopmentCollection";
 import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
@@ -57,6 +58,13 @@ export default async function HomePage() {
               <a href={hero.heroPrimaryCtaHref} className="text-sm text-white/78 transition hover:text-white">
                 Destinos
               </a>
+              <Link
+                href="/desarrollos"
+                className="text-sm text-[#d6c3a1] transition hover:text-white"
+              >
+                Desarrollos
+              </Link>
+
               <a href="#partners" className="text-sm text-white/78 transition hover:text-white">
                 Partners
               </a>
@@ -94,6 +102,13 @@ export default async function HomePage() {
               <a href={hero.heroPrimaryCtaHref} className="text-sm text-white/78 transition hover:text-white">
                 Destinos
               </a>
+              <Link
+                href="/desarrollos"
+                className="text-sm text-[#d6c3a1] transition hover:text-white"
+              >
+                Desarrollos
+              </Link>
+
               <a href="#partners" className="text-sm text-white/78 transition hover:text-white">
                 Partners
               </a>
@@ -195,6 +210,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <PublicDevelopmentCollection limit={6} />
       <section id="destinations" className="border-b border-white/10 bg-[#0d0d0d] px-6 py-16 md:px-10 md:py-20">
         <div className="mx-auto max-w-7xl">
           <div className="max-w-3xl">

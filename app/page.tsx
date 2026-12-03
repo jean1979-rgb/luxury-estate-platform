@@ -1,3 +1,4 @@
+import PublicDevelopmentCollection from "@/components/PublicDevelopmentCollection";
 import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
 
@@ -120,7 +121,15 @@ export default async function PrivateEstatesHome() {
                 Seven Worlds · One Perspective
               </p>
             </div>
-          </header>
+
+              <Link
+                href="/desarrollos"
+                className="border border-[#d6c3a1]/45 px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-[#d6c3a1] transition hover:bg-[#d6c3a1] hover:text-black"
+              >
+                Desarrollos
+              </Link>
+            </header>
+
 
           <div className="grid flex-1 gap-7 py-6 sm:gap-8 sm:py-7 lg:grid-cols-[0.68fr_1.32fr] lg:gap-14 lg:py-9 xl:grid-cols-[0.62fr_1.38fr] xl:gap-16">
 
@@ -277,6 +286,7 @@ export default async function PrivateEstatesHome() {
           </div>
 
 
+          <PublicDevelopmentCollection limit={6} />
           {/* ESTATE_PUBLIC_DESTINATIONS */}
 
           {destinations.length > 0 && (

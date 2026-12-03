@@ -1,3 +1,4 @@
+import PublicDevelopmentCollection from "@/components/PublicDevelopmentCollection";
 import MapDestinationLink from "@/components/maps/MapDestinationLink";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
@@ -134,6 +135,7 @@ export default async function AcapulcoPage({
           </>
         )}
 
+        <PublicDevelopmentCollection destination="acapulco" />
         <div id="collections" className="mx-auto mt-16 grid max-w-7xl gap-4 px-6 md:grid-cols-2 md:px-10">
           <Link
             href="/acapulco"

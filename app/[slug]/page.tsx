@@ -1,3 +1,4 @@
+import PublicDevelopmentCollection from "@/components/PublicDevelopmentCollection";
 import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
 import IntelligenceConsent from "@/components/intelligence/IntelligenceConsent";
 export const dynamic = "force-dynamic";
@@ -179,6 +180,7 @@ export default async function PublicDestinationPage({
           </div>
         </section>
 
+        <PublicDevelopmentCollection destination={destination.slug} />
         <section className="mt-20 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="text-[10px] uppercase tracking-[0.4em] text-white/35">
