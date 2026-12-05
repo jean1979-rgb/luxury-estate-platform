@@ -21,6 +21,7 @@ type Property = {
   areaInterior: number | null;
   areaTotal: number | null;
   coverImage: string | null;
+  developmentDetails?: unknown;
   published: boolean;
   updatedAt: string;
 };
@@ -96,11 +97,50 @@ function origin(item: Property) {
     : "Manual";
 }
 
+
+function isDevelopmentRecord(item: Property): boolean {
+  const raw = item.developmentDetails;
+
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return false;
+  }
+
+  const data = raw as Record<string, unknown>;
+
+  return Boolean(
+    data.name ||
+    data.projectedUnits ||
+    Array.isArray(data.inventory)
+  );
+}
+
+function documentaryPrice(item: Property): number | null {
+  if (!isDevelopmentRecord(item)) return null;
+
+  const data = item.developmentDetails as Record<string, unknown>;
+  const amount = Number(data.referencePriceFromMXN);
+
+  return data.referencePriceStatus === "DOCUMENTARY_REFERENCE"
+    && Number.isFinite(amount)
+    && amount > 0
+    ? amount
+    : null;
+}
+
 export default function AdminPropertyInventory({
   items,
 }: {
   items: Property[];
 }) {
+  const [inventorySection, setInventorySection] =
+    useState<"ALL" | "PROPERTY" | "DEVELOPMENT">("ALL");
+
+  const developmentCount =
+    items.filter(isDevelopmentRecord).length;
+
+  const propertyCount =
+    items.length - developmentCount;
+
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [currency, setCurrency] = useState("");
@@ -146,6 +186,14 @@ export default function AdminPropertyInventory({
       .filter(Boolean);
 
     const result = items.filter(item => {
+      const development = isDevelopmentRecord(item);
+
+      if (inventorySection === "PROPERTY" && development)
+        return false;
+
+      if (inventorySection === "DEVELOPMENT" && !development)
+        return false;
+
       const haystack = normalize([
         item.title,
         item.id,
@@ -178,8 +226,8 @@ export default function AdminPropertyInventory({
         currency &&
         (sort === "price-asc" || sort === "price-desc")
       ) {
-        const pa = numericPrice(a.price);
-        const pb = numericPrice(b.price);
+        const pa = numericPrice(a.price) ?? documentaryPrice(a);
+        const pb = numericPrice(b.price) ?? documentaryPrice(b);
 
         if (pa === null && pb !== null) return 1;
         if (pb === null && pa !== null) return -1;
@@ -203,7 +251,7 @@ export default function AdminPropertyInventory({
     });
 
     return result;
-  }, [items, query, type, currency, status, source, sort]);
+  }, [items, query, type, currency, status, source, sort, inventorySection]);
 
   const totalPages = Math.max(
     1,
@@ -417,13 +465,13 @@ export default function AdminPropertyInventory({
             }}
             className={control}
           >
-            
+
               <option value={25}>25 por página</option>
               <option value={50}>50 por página</option>
               <option value={100}>100 por página</option>
               <option value={200}>200 por página</option>
               <option value={Number.MAX_SAFE_INTEGER}>Todas</option>
-            
+
           </select>
         </div>
       </div>
@@ -438,7 +486,46 @@ export default function AdminPropertyInventory({
           overscrollBehavior: "contain",
         }}
       >
-        <table
+
+        <div
+          className="flex flex-wrap gap-2 mb-4"
+          aria-label="Tipo de inventario"
+        >
+          {([
+            ["ALL", "Todo", items.length],
+            ["PROPERTY", "Propiedades", propertyCount],
+            ["DEVELOPMENT", "Desarrollos", developmentCount]
+          ] as const).map(([value, label, count]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={inventorySection === value}
+              onClick={() => {
+                setInventorySection(value);
+                setType("");
+                setPage(1);
+              }}
+              style={{
+                border: inventorySection === value
+                  ? "1px solid #b6a078"
+                  : "1px solid #303236",
+                background: inventorySection === value
+                  ? "rgba(182,160,120,0.12)"
+                  : "#17181a",
+                color: inventorySection === value
+                  ? "#d6bf95"
+                  : "#d4d4d4",
+                borderRadius: 7,
+                padding: "10px 16px",
+                fontSize: 13,
+                cursor: "pointer"
+              }}
+            >
+              {label} ({count})
+            </button>
+          ))}
+        </div>
+<table
           className="text-left text-sm"
           style={{
             width: "100%",
@@ -470,9 +557,9 @@ export default function AdminPropertyInventory({
             }}>
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">Foto</th>
-              <th scope="col" className="px-3 py-2 font-medium">Propiedad</th>
+              <th scope="col" className="px-3 py-2 font-medium">{inventorySection === "DEVELOPMENT" ? "Desarrollo" : "Propiedad / Desarrollo"}</th>
               <th scope="col" className="px-3 py-2 font-medium">Precio</th>
-              <th scope="col" className="px-2 py-2 font-medium">Rec. / Baños</th>
+              <th scope="col" className="px-2 py-2 font-medium">{inventorySection === "DEVELOPMENT" ? "Tipologías" : "Rec. / Baños"}</th>
               <th scope="col" className="px-2 py-2 font-medium">Superficie</th>
               <th scope="col" className="px-2 py-2 font-medium">Estado</th>
               <th scope="col" className="px-2 py-2 font-medium">Actualizada</th>

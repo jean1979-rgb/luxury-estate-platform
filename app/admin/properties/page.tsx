@@ -36,6 +36,7 @@ export default async function AdminPropertiesPage({
       areaInterior: true,
       areaTotal: true,
       coverImage: true,
+      developmentDetails: true,
       published: true,
       updatedAt: true,
     },
@@ -57,7 +58,7 @@ export default async function AdminPropertiesPage({
             Real Estate
           </h2>
           <p className="mt-1 text-sm text-white/45">
-            Inventario de propiedades
+            Inventario de propiedades y desarrollos
           </p>
         </div>
 
