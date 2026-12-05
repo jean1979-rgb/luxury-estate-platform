@@ -82,7 +82,7 @@ ${propertyUrl ?? ""}${commercialContext ? "\n\n" + commercialContext : ""}
 
 Agradeceré que un asesor se ponga en contacto conmigo.`;
 
-  const whatsappUrl = `https://api.whatsapp.com/send?phone=527442250891&text=${encodeURIComponent(
+  const whatsappUrl = `https://api.whatsapp.com/send?phone=527442240891&text=${encodeURIComponent(
     message,
   )}`;
 
