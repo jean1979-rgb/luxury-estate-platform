@@ -40,7 +40,40 @@ export default function DevelopmentCommercial({
   const commercial = object(d.commercialReference);
   const specs = object(d.specifications);
 
+
+  const documentarySections = [
+    ["Arquitectura", commercial.architecture],
+    ["Amenidades", commercial.amenityReferences],
+    ["Tipologías", commercial.typologyReferences],
+    ["Acabados y equipamiento", commercial.finishReferences],
+    ["Especificaciones", commercial.specificationReferences]
+  ].map(([label, value]) => ({
+    label: String(label),
+    items: Array.isArray(value)
+      ? [...new Set(value.filter(
+          (v): v is string =>
+            typeof v === "string" &&
+            v.trim().length > 0 &&
+            !/(https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.\w+|(?:\+?52[\s.-]*)?(?:\d[\s().-]*){10,}|whatsapp|teléfono|contacto)/i.test(v)
+        ).map(v => v.trim()))]
+      : []
+  })).filter(section => section.items.length > 0);
+
+  const documentaryExamples =
+    rows(d.documentaryFinancialExamples).filter(
+      e => e.calculationValidated === true &&
+        typeof e.unit === "string" &&
+        typeof e.priceMXN === "number" &&
+        Number.isFinite(e.priceMXN) &&
+        Number(e.priceMXN) > 0 &&
+        typeof e.downPaymentMXN === "number" &&
+        typeof e.monthlyPaymentMXN === "number" &&
+        typeof e.monthlyInstallments === "number" &&
+        Number(e.monthlyInstallments) > 0
+    );
+
   const inventory = rows(d.inventory);
+
   const plans = rows(d.paymentPlans ?? commercial.paymentPlans);
   const videos = rows(d.videos);
   const finishes = Array.isArray(d.finishes)
@@ -81,7 +114,49 @@ export default function DevelopmentCommercial({
       (a,b) => Number(a.priceMXN) - Number(b.priceMXN)
     )[0];
 
+
   const plan = plans[payment];
+
+  const finite = (v: unknown): v is number =>
+    typeof v === "number" && Number.isFinite(v);
+
+  const percentage = (v: unknown): v is number =>
+    finite(v) && v >= 0 && v <= 100;
+
+  const validPlan = Boolean(
+    plan &&
+    d.simulatorEnabled !== false &&
+    percentage(plan.downPaymentPercent) &&
+    percentage(plan.monthlyPaymentsPercent) &&
+    percentage(plan.closingPercent) &&
+    percentage(plan.discountPercent) &&
+    Math.abs(
+      Number(plan.downPaymentPercent) +
+      Number(plan.monthlyPaymentsPercent) +
+      Number(plan.closingPercent) - 100
+    ) < 0.001 &&
+    (
+      Number(plan.monthlyPaymentsPercent) === 0 ||
+      (
+        finite(plan.monthlyInstallments) &&
+        Number.isInteger(plan.monthlyInstallments) &&
+        Number(plan.monthlyInstallments) > 0
+      )
+    ) &&
+    (plan.interestRate == null || plan.interestRate === 0) &&
+    plan.type !== "DIRECT_FINANCING"
+  );
+
+  const exactMoney = (v: unknown) =>
+    finite(v)
+      ? v.toLocaleString("es-MX", {
+          style: "currency",
+          currency: "MXN",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        })
+      : "Por confirmar";
+
   const base = Number(unit?.priceMXN ?? 0);
   const discount = Number(plan?.discountPercent ?? 0);
   const total = base * (1 - discount / 100);
@@ -110,7 +185,10 @@ export default function DevelopmentCommercial({
   };
 
   if (!inventory.length && !plans.length &&
-      !finishes.length && !(showVideos && videos.length)) return null;
+      !finishes.length &&
+      !documentarySections.length &&
+      !documentaryExamples.length &&
+      !(showVideos && videos.length)) return null;
 
   return (
     <section style={{
@@ -130,7 +208,96 @@ export default function DevelopmentCommercial({
         </p>
       </div>
 
+
+      {documentarySections.map(section => (
+        <div key={section.label}>
+          <h2 style={{fontSize: 25, marginBottom: 18}}>
+            {section.label}
+          </h2>
+          <div style={grid}>
+            {section.items.map((item, i) => (
+              <div key={i} style={{
+                ...panel,
+                whiteSpace: "pre-line",
+                overflowWrap: "anywhere",
+                lineHeight: 1.65
+              }}>
+                {item}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {documentaryExamples.length > 0 && (
+        <div style={panel}>
+          <h2 style={{fontSize: 25, marginBottom: 12}}>
+            Ejemplos financieros documentales
+          </h2>
+          <p style={{lineHeight: 1.7, marginBottom: 20}}>
+            Corridas recuperadas de documentación comercial.
+            No constituyen una oferta vigente ni confirman
+            disponibilidad de las unidades.
+          </p>
+
+          <div style={grid}>
+            {documentaryExamples.map((e, i) => (
+              <article key={i} style={panel}>
+                <h3 style={{fontSize: 22}}>
+                  Lote {String(e.unit)}
+                </h3>
+
+                <p style={{marginTop: 10}}>
+                  Superficie: {num(e.areaM2)} m²
+                </p>
+
+                <p style={{marginTop: 10}}>
+                  Precio documental
+                </p>
+
+                <strong style={{fontSize: 24}}>
+                  {exactMoney(e.priceMXN)}
+                </strong>
+
+                <p style={{marginTop: 14}}>
+                  Enganche ({num(e.downPaymentPercent)}%):
+                  {" "}{exactMoney(e.downPaymentMXN)}
+                </p>
+
+                <p style={{marginTop: 8}}>
+                  {num(e.monthlyInstallments)} mensualidades
+                </p>
+
+                <strong style={{fontSize: 22}}>
+                  {exactMoney(e.monthlyPaymentMXN)}
+                </strong>
+
+                {finite(e.lastInstallmentMXN) && (
+                  <p style={{marginTop: 8}}>
+                    Última mensualidad:
+                    {" "}{exactMoney(e.lastInstallmentMXN)}
+                  </p>
+                )}
+
+                <p style={{marginTop: 8}}>
+                  Interés documentado: {num(e.interestRate)}%
+                </p>
+
+                <p style={{
+                  fontSize: 12,
+                  opacity: .7,
+                  marginTop: 16
+                }}>
+                  Vigencia y disponibilidad por confirmar.
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
       {listed.length > 0 && (
+
         <>
           <div style={grid}>
             <div style={panel}>
@@ -284,7 +451,16 @@ export default function DevelopmentCommercial({
             ))}
           </div>
 
-          {unit && plan && (
+
+          {unit && plan && !validPlan && (
+            <p style={{marginTop: 20, opacity: .75}}>
+              Consulta las condiciones completas con tu asesor
+              para obtener una corrida financiera.
+            </p>
+          )}
+
+          {unit && plan && validPlan && (
+
             <div style={{marginTop: 28}}>
               <h3 style={{fontSize: 22, marginBottom: 14}}>
                 Simulador de inversión
@@ -305,7 +481,7 @@ export default function DevelopmentCommercial({
                   ["Precio de lista", base],
                   ["Ahorro", base - total],
                   ["Precio con descuento", total],
-                  ["Apartado", Number(plan.reservationMXN ?? 0)],
+                  ["Apartado", finite(plan.reservationMXN) ? plan.reservationMXN : null],
                   ["Enganche", total * Number(plan.downPaymentPercent) / 100],
                   ["Saldo a escrituración", total * Number(plan.closingPercent) / 100],
                   ...(installments > 0 ? [[
