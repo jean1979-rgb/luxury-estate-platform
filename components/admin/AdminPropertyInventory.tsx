@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { developmentRange, developmentArea, developmentPriceLabel } from "@/lib/development-reference";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -630,18 +631,28 @@ export default function AdminPropertyInventory({
 
                 <td className="px-3 py-1 align-middle">
                   <p className="break-words font-medium tabular-nums text-white">
-                    {formatPrice(item.price)}
+                    {isDevelopmentRecord(item)
+                      ? documentaryPrice(item) !== null
+                        ? developmentPriceLabel(documentaryPrice(item)!)
+                        : numericPrice(item.price) !== null && numericPrice(item.price)! > 0
+                          ? `Desde ${formatPrice(item.price)}`
+                          : "Por confirmar"
+                      : formatPrice(item.price)}
                   </p>
                   <p className="text-[11px] text-white/40">
-                    {item.currency || ""}
+                    {isDevelopmentRecord(item) && documentaryPrice(item) !== null
+                      ? "Referencia documental"
+                      : item.currency || ""}
                   </p>
                 </td>
 
                 <td className="px-2 py-1 align-middle text-white/70">
                   <p className="tabular-nums">
-                    {item.bedrooms ?? "—"} / {item.bathrooms ?? "—"}
+                    {isDevelopmentRecord(item)
+                      ? `${developmentRange(item.developmentDetails, "bedrooms") ?? "Pendiente"} / ${developmentRange(item.developmentDetails, "bathrooms") ?? "Pendiente"}`
+                      : `${item.bedrooms ?? "—"} / ${item.bathrooms ?? "—"}`}
                   </p>
-                  {Boolean(item.halfBathrooms) && (
+                  {!isDevelopmentRecord(item) && Boolean(item.halfBathrooms) && (
                     <p className="text-[10px] text-white/40">
                       +{item.halfBathrooms} medio(s)
                     </p>
@@ -650,11 +661,13 @@ export default function AdminPropertyInventory({
 
                 <td className="px-2 py-1 align-middle text-xs text-white/70">
                   <p>
-                    {item.areaTotal !== null
-                      ? `${numberFormat.format(item.areaTotal)} m²`
-                      : "—"}
+                    {isDevelopmentRecord(item)
+                      ? developmentArea(item.developmentDetails) ?? "Por confirmar"
+                      : item.areaTotal !== null
+                        ? `${numberFormat.format(item.areaTotal)} m²`
+                        : "—"}
                   </p>
-                  {item.areaInterior !== null && (
+                  {!isDevelopmentRecord(item) && item.areaInterior !== null && (
                     <p className="text-[10px] text-white/40">
                       {numberFormat.format(item.areaInterior)} interior
                     </p>

@@ -1,3 +1,4 @@
+import { developmentReferencePrice } from "@/lib/development-reference";
 import { prisma } from "@/lib/prisma";
 
 function object(value: unknown): Record<string, unknown> {
@@ -44,7 +45,10 @@ export async function getPublicDevelopments(destination?: string) {
 
     const commercial = object(details.commercialReference);
     const location = object(details.location);
-    const price = Number(commercial.priceFrom);
+    const commercialPrice = Number(commercial.priceFrom);
+    const price = Number.isFinite(commercialPrice) && commercialPrice > 0
+      ? commercialPrice
+      : developmentReferencePrice(details) ?? 0;
     const gallery = Array.isArray(row.gallery) ? row.gallery : [];
     const fallback = gallery.find(item => typeof item === "string");
 

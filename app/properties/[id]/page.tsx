@@ -1,3 +1,4 @@
+import { developmentReferencePrice } from "@/lib/development-reference";
 import SinglePropertyMap from "@/components/maps/SinglePropertyMap";
 import DevelopmentDetails from "@/components/DevelopmentDetails";
 import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
@@ -203,10 +204,11 @@ export default async function PropertyDetailPage({ params }: PageProps) {
   );
 
   const developmentPrice =
-    developmentData?.commercialReference?.priceFrom;
+    developmentData?.commercialReference?.priceFrom ||
+    developmentReferencePrice(property.developmentDetails);
 
   const developmentPriceLabel =
-    typeof developmentPrice === "number"
+    typeof developmentPrice === "number" && Number.isFinite(developmentPrice) && developmentPrice > 0
       ? `Desde ${developmentPrice.toLocaleString("es-MX", {
           style: "currency",
           currency: "MXN",
@@ -280,6 +282,13 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             <div className="mt-5 md:hidden">
               <p className="text-[1.55rem] font-light leading-none text-white">
                 {isDevelopment ? developmentPriceLabel : `${safePrice} MXN`}
+                {isDevelopment &&
+                  developmentReferencePrice(property.developmentDetails) !== null &&
+                  !developmentData?.commercialReference?.priceFrom && (
+                    <span className="block mt-1 text-[10px] font-normal opacity-70">
+                      Precio de referencia sujeto a disponibilidad y actualización.
+                    </span>
+                  )}
               </p>
 
               <p className="mt-3 text-[13px] leading-6 text-white/80">
@@ -297,6 +306,13 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               </span>
               <span className="rounded-full border border-white/15 px-4 py-2">
                 {isDevelopment ? developmentPriceLabel : safePrice}
+                {isDevelopment &&
+                  developmentReferencePrice(property.developmentDetails) !== null &&
+                  !developmentData?.commercialReference?.priceFrom && (
+                    <span className="block mt-1 text-[10px] font-normal opacity-70">
+                      Precio de referencia sujeto a disponibilidad y actualización.
+                    </span>
+                  )}
               </span>
               {isDevelopment ? (
                 <span className="rounded-full border border-white/15 px-4 py-2">

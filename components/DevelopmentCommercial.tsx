@@ -1,5 +1,6 @@
 "use client";
 
+import { developmentRange, developmentObject } from "@/lib/development-reference";
 import { useState } from "react";
 
 type Row = Record<string, unknown>;
@@ -39,6 +40,24 @@ export default function DevelopmentCommercial({
   const d = object(data);
   const commercial = object(d.commercialReference);
   const specs = object(d.specifications);
+
+  const recovered = developmentObject(d.developmentSpecifications);
+
+  const recoveredMetrics = recovered.status === "IDENTITY_REVIEW"
+    ? []
+    : [
+        ["Superficie total", "totalAreaM2", " m²"],
+        ["Superficie privativa", "privateAreaM2", " m²"],
+        ["Superficie por tipología", "typologyAreaM2", " m²"],
+        ["Superficie documentada", "documentedAreaM2", " m²"],
+        ["Terrazas", "terraceAreaM2", " m²"],
+        ["Recámaras", "bedrooms", ""],
+        ["Baños", "bathrooms", ""],
+        ["Estacionamientos", "parkingSpaces", ""]
+      ].flatMap(([label, key, suffix]) => {
+        const value = developmentRange(d, key);
+        return value ? [{label, value: value + suffix}] : [];
+      });
 
 
   const documentarySections = [
@@ -187,6 +206,7 @@ export default function DevelopmentCommercial({
   if (!inventory.length && !plans.length &&
       !finishes.length &&
       !documentarySections.length &&
+      !recoveredMetrics.length &&
       !documentaryExamples.length &&
       !(showVideos && videos.length)) return null;
 
@@ -208,6 +228,38 @@ export default function DevelopmentCommercial({
         </p>
       </div>
 
+
+      {recoveredMetrics.length > 0 && (
+        <div>
+          <h2 style={{fontSize: 25, marginBottom: 18}}>
+            Características del desarrollo
+          </h2>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+            gap: 12
+          }}>
+            {recoveredMetrics.map(metric => (
+              <div key={metric.label} style={{
+                border: "1px solid rgba(128,128,128,.25)",
+                borderRadius: 10,
+                padding: 16
+              }}>
+                <p style={{fontSize: 12, opacity: .7}}>
+                  {metric.label}
+                </p>
+                <strong style={{fontSize: 20}}>
+                  {metric.value}
+                </strong>
+              </div>
+            ))}
+          </div>
+          <p style={{fontSize: 12, opacity: .7, marginTop: 12}}>
+            Características documentales sujetas a confirmación.
+            No representan necesariamente unidades disponibles.
+          </p>
+        </div>
+      )}
 
       {documentarySections.map(section => (
         <div key={section.label}>
