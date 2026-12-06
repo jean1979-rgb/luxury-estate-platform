@@ -1,5 +1,6 @@
 import { developmentReferencePrice } from "@/lib/development-reference";
 import { prisma } from "@/lib/prisma";
+import { geographicKeys, matchesDestination } from "@/lib/destination-geography";
 
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -63,14 +64,14 @@ export async function getPublicDevelopments(destination?: string) {
       location: row.location || row.zoneLabel || row.city,
       city: row.city,
       priceFrom: Number.isFinite(price) && price > 0 ? price : null,
-      destinationKeys: [
+      destinationKeys: geographicKeys(
         row.city,
+        row.location,
         row.zoneSlug,
         row.zoneLabel,
         location.city,
-        location.zone,
-        location.state
-      ].map(normalize).filter(Boolean)
+        location.zone
+      )
     }];
   });
 
@@ -93,7 +94,6 @@ export async function getPublicDevelopments(destination?: string) {
 
   return developments.filter(item =>
     linkedIds.has(item.id) ||
-    item.destinationKeys.includes(key) ||
-    item.destinationKeys.some(value => value.startsWith(key + "-"))
+    matchesDestination(key, ...item.destinationKeys)
   );
 }

@@ -1,3 +1,4 @@
+import { syncPublicCollections } from "@/lib/sync-public-collections";
 import { parseGeographicUpdate } from "@/lib/geographic";
 import { ModuleAccessError } from "@/lib/modules/access";
 import {
@@ -421,6 +422,9 @@ export async function POST(req: Request) {
       updatedAt: updated.updatedAt.toISOString(),
     };
 
+    await syncPublicCollections(false).catch(error => {
+      console.error("PEM_COLLECTION_SYNC_ERROR", error);
+    });
     return NextResponse.json({
       ok: true,
       property: normalized,

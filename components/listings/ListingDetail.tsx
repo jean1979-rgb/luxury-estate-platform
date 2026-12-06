@@ -196,7 +196,7 @@ export default async function ListingDetail({
             <p className="text-xl font-light text-[#d6c3a1] md:text-3xl">
               {item.price
                 ? `${item.currency} ${item.price}`
-                : "Precio bajo consulta"}
+                : ""}
             </p>
           </div>
         </header>

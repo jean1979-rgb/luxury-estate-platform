@@ -1,3 +1,4 @@
+import { syncPublicCollections } from "@/lib/sync-public-collections";
 import { parseGeographicUpdate } from "@/lib/geographic";
 import { ModuleAccessError } from "@/lib/modules/access";
 import { requireRealEstateActor } from "@/lib/modules/real-estate-access";
@@ -219,6 +220,12 @@ export async function PATCH(req: Request, context: RouteContext) {
       createdAt: hydrated.createdAt.toISOString(),
       updatedAt: hydrated.updatedAt.toISOString(),
     };
+
+    if (hydrated.published) {
+      await syncPublicCollections(false).catch(error => {
+        console.error("PEM_COLLECTION_SYNC_ERROR", error);
+      });
+    }
 
     return NextResponse.json({ ok: true, item: normalized });
   } catch (error) {

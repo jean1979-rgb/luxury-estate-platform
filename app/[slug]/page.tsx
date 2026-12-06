@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { matchesDestination } from "@/lib/destination-geography";
 import { getCasaDePlayaProperties, getPropertyBadge } from "@/utils/catalog/properties";
 import { ACAPULCO_DESTINATION_COPY } from "@/lib/acapulco-editorial";
 
@@ -92,10 +93,42 @@ export default async function PublicDestinationPage({
 
   const allProperties = await getCasaDePlayaProperties();
 
-  const properties = destination.featuredProperties
-    .map((fp: any) => allProperties.find((p: any) => p.id === fp.propertyId))
-    .filter((item: any): item is NonNullable<typeof item> => Boolean(item))
-    .slice(0, 6);
+  const featuredIds = new Set(
+    destination.featuredProperties.map(fp => fp.propertyId)
+  );
+
+  const geographicProperties = await prisma.brokerProperty.findMany({
+    where: { published: true },
+    select: {
+      id: true,
+      city: true,
+      location: true,
+      zoneSlug: true,
+      zoneLabel: true,
+      developmentDetails: true
+    }
+  });
+
+  const automaticIds = new Set(
+    geographicProperties.filter(row => {
+      const details = row.developmentDetails;
+      if (details && typeof details === "object" &&
+          !Array.isArray(details) &&
+          (details.name || details.projectedUnits ||
+           Array.isArray(details.inventory))) return false;
+
+      return matchesDestination(
+        destination.slug,
+        row.city, row.location, row.zoneSlug, row.zoneLabel
+      );
+    }).map(row => row.id)
+  );
+
+  const properties = allProperties
+    .filter(p => featuredIds.has(p.id) || automaticIds.has(p.id))
+    .sort((a, b) =>
+      Number(featuredIds.has(b.id)) - Number(featuredIds.has(a.id))
+    );
 
   const fallbackPillars = isAcapulco ? ACAPULCO_DESTINATION_COPY.pillars : [];
 

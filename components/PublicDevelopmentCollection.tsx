@@ -91,7 +91,7 @@ export default async function PublicDevelopmentCollection({
                         currency: "MXN",
                         maximumFractionDigits: 0
                       }).format(item.priceFrom)} MXN`
-                    : "Precio bajo solicitud"}
+                    : ""}
                 </p>
 
                 {item.priceFrom && (

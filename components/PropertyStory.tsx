@@ -18,17 +18,17 @@ export default function PropertyStory({ tagline, description }: Props) {
   const mobileParagraphs = expanded ? paragraphs : paragraphs.slice(0, 1);
 
   return (
-    <section className="grid gap-8 md:grid-cols-12 md:gap-10">
-      <div className="md:col-span-4">
+    <section className="grid min-w-0 grid-cols-1 gap-6">
+      <div className="">
         <p className="text-[10px] uppercase tracking-[0.35em] text-[#d6c3a1]">
           Editorial Note
         </p>
-        <h2 className="mt-4 text-2xl font-light leading-tight md:text-4xl">
+        <h2 className="mt-4 text-2xl font-light leading-tight text-2xl">
           {tagline}
         </h2>
       </div>
 
-      <div className="md:col-span-8">
+      <div className="">
         <div className="max-w-3xl space-y-5 text-sm leading-7 text-[#b8afa3] md:hidden">
           {mobileParagraphs.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>

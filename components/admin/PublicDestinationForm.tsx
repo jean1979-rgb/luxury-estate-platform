@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  normalizeCollectionCity,
+  geographicKey
+} from "@/lib/destination-geography";
+
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -61,6 +67,18 @@ const EMPTY_FORM: FormState = {
 
 export default function PublicDestinationForm({ id }: Props) {
   const router = useRouter();
+
+  const [collectionMode, setCollectionMode] = useState(false);
+  const [collectionCity, setCollectionCity] = useState("");
+  const [collectionZone, setCollectionZone] = useState("");
+
+  function collectionKey(value: string) {
+    return value.normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [loading, setLoading] = useState(Boolean(id));
   const [saving, setSaving] = useState(false);
@@ -148,6 +166,20 @@ export default function PublicDestinationForm({ id }: Props) {
   }
 
   async function handleSave() {
+    const cityKey = normalizeCollectionCity(collectionCity)?.key || "";
+    const zoneKey = geographicKey(collectionZone);
+
+    if (!id && collectionMode &&
+        (!cityKey || !zoneKey || cityKey === zoneKey)) {
+      alert("Indica una ciudad y una zona validas.");
+      return;
+    }
+
+    if (!form.name.trim()) {
+      alert("Indica el nombre comercial.");
+      return;
+    }
+
     setSaving(true);
 
     const res = await fetch(
@@ -157,6 +189,9 @@ export default function PublicDestinationForm({ id }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          slug: !id && collectionMode
+            ? `${cityKey}--${zoneKey}`
+            : form.slug,
           featuredProperties: selectedProperties.map((id) => ({
             propertyId: id,
           })),
@@ -198,7 +233,52 @@ export default function PublicDestinationForm({ id }: Props) {
         <h2 className="text-xl font-light">Base</h2>
 
         <input className="w-full p-3 bg-black border border-white/20 rounded-xl" placeholder="Name" value={form.name} onChange={(e) => update("name", e.target.value)} />
-        <input className="w-full p-3 bg-black border border-white/20 rounded-xl" placeholder="Slug" value={form.slug} onChange={(e) => update("slug", e.target.value)} />
+        {!id && (
+          <label className="flex items-center gap-3 text-sm text-white/80">
+            <input
+              type="checkbox"
+              checked={collectionMode}
+              onChange={e => setCollectionMode(e.target.checked)}
+            />
+            Crear coleccion geografica
+          </label>
+        )}
+
+        {!id && collectionMode ? (
+          <div className="space-y-3">
+            <input
+              className="w-full p-3 bg-black border border-white/20 rounded-xl"
+              placeholder="Ciudad"
+              value={collectionCity}
+              onChange={e => setCollectionCity(e.target.value)}
+            />
+            <input
+              className="w-full p-3 bg-black border border-white/20 rounded-xl"
+              placeholder="Zona geografica"
+              value={collectionZone}
+              onChange={e => setCollectionZone(e.target.value)}
+            />
+            <p className="text-xs text-white/50">
+              Identificador: {collectionKey(collectionCity)}--{collectionKey(collectionZone)}
+            </p>
+          </div>
+        ) : (
+          <input
+            className="w-full p-3 bg-black border border-white/20 rounded-xl"
+            placeholder="Identificador"
+            value={form.slug}
+            readOnly={Boolean(id) &&
+              (form.slug.includes("--") || form.slug === "bosque-real")}
+            onChange={e => update("slug", e.target.value)}
+          />
+        )}
+
+        {id && (form.slug.includes("--") || form.slug === "bosque-real") && (
+          <p className="text-xs text-white/50">
+            Puedes editar el nombre comercial sin cambiar
+            el identificador geografico de la coleccion.
+          </p>
+        )}
 
         <select className="w-full p-3 bg-black border border-white/20 rounded-xl" value={form.status} onChange={(e) => update("status", e.target.value)}>
           <option value="published">published</option>

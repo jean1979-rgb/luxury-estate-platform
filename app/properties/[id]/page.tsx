@@ -58,8 +58,8 @@ type AdminProperty = {
 function formatPropertyPrice(value: unknown) {
   const raw = String(value ?? "").trim();
 
-  if (!raw) return "Precio disponible bajo solicitud";
-  if (/bajo solicitud/i.test(raw)) return raw;
+  if (!raw) return "";
+  if (/solicitud|confirmar|consulta|no disponible/i.test(raw)) return "";
 
   const clean = raw.replace(/[$,\s]/g, "");
   const numericPrice = Number(clean);
@@ -214,9 +214,12 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           currency: "MXN",
           maximumFractionDigits: 0
         })} MXN`
-      : "Precio bajo solicitud";
+      : "";
 
   const safePrice = formatPropertyPrice(property.price);
+  const publicPrice = isDevelopment
+    ? developmentPriceLabel
+    : safePrice;
   const safeBedrooms = property.bedrooms ?? 0;
   const safeBathrooms = property.bathrooms ?? 0;
 
@@ -280,8 +283,8 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             </p>
 
             <div className="mt-5 md:hidden">
-              <p className="text-[1.55rem] font-light leading-none text-white">
-                {isDevelopment ? developmentPriceLabel : `${safePrice} MXN`}
+              <p className="text-[1.55rem] font-light leading-none text-white" data-pem-price="true" hidden={!publicPrice}>
+                {publicPrice ? (isDevelopment ? publicPrice : `${publicPrice} MXN`) : ""}
                 {isDevelopment &&
                   developmentReferencePrice(property.developmentDetails) !== null &&
                   !developmentData?.commercialReference?.priceFrom && (
@@ -304,8 +307,8 @@ export default async function PropertyDetailPage({ params }: PageProps) {
               <span className="rounded-full border border-white/15 px-4 py-2">
                 {safeLocation}
               </span>
-              <span className="rounded-full border border-white/15 px-4 py-2">
-                {isDevelopment ? developmentPriceLabel : safePrice}
+              <span className="rounded-full border border-white/15 px-4 py-2" data-pem-price="true" hidden={!publicPrice}>
+                {publicPrice}
                 {isDevelopment &&
                   developmentReferencePrice(property.developmentDetails) !== null &&
                   !developmentData?.commercialReference?.priceFrom && (
@@ -427,7 +430,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             <div className="mt-6 text-white/70 leading-relaxed">
               <PropertyStory
                 tagline={property.tagline ?? ""}
-                description={property.description ?? ""}
+                description={property.description || ""}
               />
             </div>
           </div>
@@ -459,7 +462,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6">
             <PropertyFacts
               location={safeLocation}
-              price={safePrice}
+              price={publicPrice}
               bedrooms={safeBedrooms}
               bathrooms={safeBathrooms}
               area={areaLabel}
@@ -478,7 +481,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             <ContactCTA
               title={property.title}
               location={safeLocation}
-              price={safePrice}
+              price={publicPrice}
               propertyUrl={`https://privateestatesmexico.com/properties/${property.slug || property.id}`}
             />
           </div>

@@ -29,6 +29,26 @@ export default function Gallery({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [open, setOpen] = useState(false);
   const indexRef = useRef(0);
+  const photoStripRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const strip = photoStripRef.current;
+    if (!strip) return;
+    const active = strip.querySelector<HTMLElement>(
+      '[aria-current="true"]'
+    );
+    if (!active) return;
+    const left = active.offsetLeft - strip.offsetLeft;
+    const right = left + active.offsetWidth;
+    if (left < strip.scrollLeft) {
+      strip.scrollTo({ left, behavior: "smooth" });
+    } else if (right > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollTo({
+        left: right - strip.clientWidth,
+        behavior: "smooth"
+      });
+    }
+  }, [selectedIndex]);
   const openRef = useRef(false);
 
   const total = safeImages.length;
@@ -105,19 +125,6 @@ export default function Gallery({
     );
   }
 
-  const maxThumbs = 5;
-  const half = Math.floor(maxThumbs / 2);
-
-  let start = Math.max(0, selectedIndex - half);
-  let end = start + maxThumbs;
-
-  if (end > total) {
-    end = total;
-    start = Math.max(0, end - maxThumbs);
-  }
-
-  const visibleThumbs = safeImages.slice(start, end);
-
   return (
     <>
       <div data-pem-engagement="GALLERY" className="space-y-4">
@@ -165,9 +172,9 @@ export default function Gallery({
                 ‹
               </button>
 
-              <div data-pem-engagement="GALLERY" className="flex min-w-0 items-center gap-2 overflow-x-auto">
-                {visibleThumbs.map((image, localIndex) => {
-                  const realIndex = start + localIndex;
+              <div data-pem-engagement="GALLERY" ref={photoStripRef}
+                className="pemPhotoStrip flex min-w-0 items-center gap-2 overflow-x-auto">
+                {safeImages.map((image, realIndex) => {
                   const active = realIndex === selectedIndex;
 
                   return (
@@ -178,11 +185,14 @@ export default function Gallery({
                       className={`relative h-[64px] w-[96px] shrink-0 overflow-hidden border md:h-[84px] md:w-[126px] ${
                         active ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200"
                       }`}
+                      aria-current={active ? "true" : undefined}
                       aria-label={`Ver imagen ${realIndex + 1}`}
                     >
                       <img
                         src={image}
                         alt={`${title} miniatura ${realIndex + 1}`}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 h-full w-full object-cover"
                       />
                     </button>

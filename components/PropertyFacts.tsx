@@ -19,7 +19,14 @@ export default function PropertyFacts({
     { label: "Baños", value: String(bathrooms) },
     { label: "Superficie", value: area },
     { label: "Ubicación", value: location },
-  ];
+  ].filter(item => {
+    // ESTATE_VALID_FACTS_V1
+    const value = String(item.value ?? "").trim();
+    return value !== "" &&
+      value !== "0" &&
+      value !== "N/D" &&
+      !/solicitud|confirmar|consulta|no disponible/i.test(value);
+  });
 
   return (
     <div className="rounded-[26px] border border-white/10 bg-[#121212] p-5 md:p-10">

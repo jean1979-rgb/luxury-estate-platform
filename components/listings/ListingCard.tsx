@@ -76,7 +76,7 @@ export default function ListingCard({
             <p className="mt-5 text-lg font-light text-[#d8c7a6]">
               {price
                 ? `${currency || ""} ${price}`.trim()
-                : "Precio bajo consulta"}
+                : ""}
             </p>
 
             <div className="mt-6 h-px w-12 bg-white/25 transition duration-500 group-hover:w-20 group-hover:bg-white/60" />

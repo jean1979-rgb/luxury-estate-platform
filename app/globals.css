@@ -58,3 +58,59 @@ video {
 }
 
 
+
+
+/* ESTATE_GALLERY_SCROLL_V1 */
+.pemPhotoStrip {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #858585 rgba(128,128,128,.15);
+}
+
+.pemPhotoStrip::-webkit-scrollbar {
+  height: 10px;
+  display: block;
+}
+
+.pemPhotoStrip::-webkit-scrollbar-track {
+  background: rgba(128,128,128,.15);
+  border-radius: 10px;
+}
+
+.pemPhotoStrip::-webkit-scrollbar-thumb {
+  background: #858585;
+  border-radius: 10px;
+}
+
+.pemPhotoStrip::-webkit-scrollbar-thumb:hover {
+  background: #a3a3a3;
+}
+
+.pemPhotoStrip {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 2px 2px 10px;
+}
+
+.pemPhotoStrip > button {
+  flex-shrink: 0;
+}
+
+
+.pemPhotoStrip {
+  scrollbar-width: auto;
+}
+
+.pemPhotoStrip::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+}
+
+
+/* ESTATE_HIDE_EMPTY_PRICE_V1 */
+[data-pem-price="true"][hidden] {
+  display: none !important;
+}

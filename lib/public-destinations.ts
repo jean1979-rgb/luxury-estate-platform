@@ -1,3 +1,5 @@
+import { getPublicCollectionGroups } from "@/lib/public-collections";
+import { geographicKey } from "@/lib/destination-geography";
 import { prisma } from "@/lib/prisma";
 
 export type PublicDestinationCard = {
@@ -55,7 +57,49 @@ export async function getPublicDestinations(): Promise<PublicDestinationCard[]> 
           "Luxury destination experience.",
       }));
 
-    return [ACAPULCO_LEGACY, ...cmsItems];
+
+    const groups = await getPublicCollectionGroups();
+
+    const zoneKeys = new Set(
+      groups.flatMap(city =>
+        city.zones.map(zone =>
+          zone.key.split("--").slice(1).join("--")
+        )
+      )
+    );
+
+    const cards: PublicDestinationCard[] = [
+      ACAPULCO_LEGACY
+    ];
+
+    for (const city of groups) {
+      if (city.key === "acapulco") continue;
+
+      const existing = cmsItems.find(item =>
+        geographicKey(item.href) === city.key
+      );
+
+      cards.push({
+        name: existing?.name || city.name,
+        href: `/destinos/${city.key}`,
+        image: existing?.image || city.image || "",
+        status: "published",
+        text: existing?.text || "Private Estates Collections"
+      });
+    }
+
+    for (const item of cmsItems) {
+      const key = geographicKey(item.href);
+
+      if (item.href.includes("--")) continue;
+      if (zoneKeys.has(key)) continue;
+      if (groups.some(city => city.key === key)) continue;
+
+      cards.push(item);
+    }
+
+    return cards;
+
   } catch {
     return [ACAPULCO_LEGACY];
   }

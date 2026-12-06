@@ -31,6 +31,29 @@ export async function PUT(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const body = await req.json();
 
+  const current = await prisma.publicDestination.findUnique({
+    where: { id },
+    select: { slug: true }
+  });
+
+  if (!current) {
+    return NextResponse.json(
+      { error: "Registro no encontrado" },
+      { status: 404 }
+    );
+  }
+
+  const protectedIdentity =
+    current.slug.includes("--") ||
+    current.slug === "bosque-real";
+
+  if (protectedIdentity && body.slug !== current.slug) {
+    return NextResponse.json(
+      { error: "El identificador geografico es permanente." },
+      { status: 400 }
+    );
+  }
+
   const updated = await prisma.publicDestination.update({
     where: { id },
     data: {

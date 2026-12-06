@@ -5,6 +5,7 @@ import "./property-hover.css";
 import "./premium-map.css";
 
 import { getMapEngine } from "@/lib/map-engine";
+import { geographicKey } from "@/lib/destination-geography";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
@@ -31,6 +32,9 @@ function normalizeCity(city: string) {
   if (/^acapulco(?: de juárez)?$/i.test(name)) {
     return "Acapulco";
   }
+
+  const key = geographicKey(name);
+  if (key === "ciudad-de-mexico") return "Ciudad de México";
 
   return name;
 }
@@ -488,8 +492,16 @@ export default function PremiumPropertyMap({
         features.map(f => String(f.properties.id))
       );
 
-      setSelected(
+      const coordinates = new Set(
         filtered.filter(p => ids.has(p.id))
+          .map(p => `${p.latitude}:${p.longitude}`)
+      );
+
+      setSelected(
+        filtered.filter(p =>
+          ids.has(p.id) ||
+          coordinates.has(`${p.latitude}:${p.longitude}`)
+        )
       );
     };
 
@@ -527,7 +539,10 @@ export default function PremiumPropertyMap({
     const map = mapRef.current;
     if (!map || !ready) return;
 
-    setSelected([property]);
+    setSelected(filtered.filter(p =>
+      p.latitude === property.latitude &&
+      p.longitude === property.longitude
+    ));
 
     map.flyTo({
       center: [property.longitude, property.latitude],
