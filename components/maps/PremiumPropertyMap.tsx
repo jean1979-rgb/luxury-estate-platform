@@ -5,7 +5,6 @@ import "./property-hover.css";
 import "./premium-map.css";
 
 import { getMapEngine } from "@/lib/map-engine";
-import { geographicKey } from "@/lib/destination-geography";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
@@ -25,18 +24,33 @@ export type PremiumMapProperty = {
 const GOLD = "#c5aa78";
 
 
+function mapCityKey(value: string) {
+  const key = String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  if (
+    /ciudad-de-mexico|cdmx|polanco|miguel-hidalgo|distrito-federal/.test(key)
+  ) return "cdmx";
+
+  if (/acapulco/.test(key)) return "acapulco";
+  if (/huixquilucan|bosque-real/.test(key)) return "huixquilucan";
+
+  return key;
+}
+
 function normalizeCity(city: string) {
-  const parts = city.split("|").map(s => s.trim());
-  const name = parts.length >= 3 ? parts[2] : city.trim();
+  const key = mapCityKey(city);
 
-  if (/^acapulco(?: de juárez)?$/i.test(name)) {
-    return "Acapulco";
-  }
+  if (key === "cdmx") return "Ciudad de México";
+  if (key === "acapulco") return "Acapulco";
+  if (key === "huixquilucan") return "Huixquilucan";
 
-  const key = geographicKey(name);
-  if (key === "ciudad-de-mexico") return "Ciudad de México";
-
-  return name;
+  return city.trim();
 }
 
 export default function PremiumPropertyMap({
@@ -64,7 +78,7 @@ export default function PremiumPropertyMap({
   ).filter(Boolean).sort(), [properties]);
 
   const filtered = useMemo(() => properties.filter(p =>
-    !city || normalizeCity(p.city) === city
+    !city || mapCityKey(p.city) === mapCityKey(city)
   ), [properties, city]);
 
   const data = useMemo(() => ({
@@ -178,7 +192,7 @@ export default function PremiumPropertyMap({
 
       card.href =
         "/properties/" +
-        encodeURIComponent(property.slug);
+        encodeURIComponent(property.id);
 
       card.addEventListener("mouseenter", cancelHide);
       card.addEventListener("mouseleave", scheduleHide);
@@ -709,7 +723,7 @@ export default function PremiumPropertyMap({
 
                     <a href={
                       "/properties/" +
-                      encodeURIComponent(property.slug)
+                      encodeURIComponent(property.id)
                     }>
                       Ver propiedad →
                     </a>
