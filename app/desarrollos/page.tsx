@@ -8,7 +8,12 @@ export const metadata = {
   description: "Descubre nuestra colección de desarrollos residenciales exclusivos en México."
 };
 
-export default function DevelopmentsPage() {
+export default async function DevelopmentsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ ciudad?: string }>
+}) {
+  const { ciudad = "" } = await searchParams;
   return (
     <main className="min-h-screen bg-[#090909] text-white">
       <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-6 py-8 md:px-10">
@@ -29,7 +34,7 @@ export default function DevelopmentsPage() {
         </nav>
       </header>
 
-      <PublicDevelopmentCollection standalone />
+      <PublicDevelopmentCollection standalone city={ciudad} />
     </main>
   );
 }

@@ -56,11 +56,13 @@ function normalizeCity(city: string) {
 export default function PremiumPropertyMap({
   properties,
   heading = "Luxury Map",
-  initialCity = ""
+  initialCity = "",
+  embedded = false
 }: {
   properties: PremiumMapProperty[];
   heading?: string;
   initialCity?: string;
+  embedded?: boolean;
 }) {
 
   const container = useRef<HTMLDivElement>(null);
@@ -568,7 +570,7 @@ export default function PremiumPropertyMap({
   return (
     <section className="pem-map-shell">
 
-      <header className="pem-map-header">
+      <header className="pem-map-header" style={embedded ? { padding: 24, gap: 16 } : undefined}>
 
         <div>
           <p className="pem-map-eyebrow">
@@ -578,8 +580,7 @@ export default function PremiumPropertyMap({
           <h2>{heading}</h2>
 
           <p className="pem-map-subtitle">
-            Descubre propiedades extraordinarias
-            en destinos excepcionales.
+            {embedded ? "Explora nuestros desarrollos por ubicación." : "Descubre propiedades extraordinarias en destinos excepcionales."}
           </p>
         </div>
 
@@ -613,9 +614,17 @@ export default function PremiumPropertyMap({
         </div>
       )}
 
-      <div className="pem-map-layout">
+      <div
+        className="pem-map-layout"
+        style={embedded ? {
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr)",
+          height: 478
+        } : undefined}
+      >
 
-        <div className="pem-map-canvas-wrap">
+        <div className="pem-map-canvas-wrap"
+          style={embedded ? { height: "100%" } : undefined}>
 
           <div
             ref={container}
@@ -624,7 +633,7 @@ export default function PremiumPropertyMap({
 
           <div className="pem-map-counter">
             <span className="pem-map-dot" />
-            {filtered.length} propiedades
+            {filtered.length} {embedded ? "desarrollos" : "propiedades"}
           </div>
 
           {filtered.length === 0 && (
@@ -635,6 +644,7 @@ export default function PremiumPropertyMap({
 
         </div>
 
+        {!embedded && (
         <aside className="pem-map-sidebar">
 
           <div className="pem-map-sidebar-header">
@@ -739,9 +749,11 @@ export default function PremiumPropertyMap({
           </div>
 
         </aside>
+        )}
 
       </div>
 
+      {!embedded && (
       <footer className="pem-map-footer">
         PRIVATE ESTATES MÉXICO
         <span>
@@ -749,6 +761,7 @@ export default function PremiumPropertyMap({
           fuentes inmobiliarias.
         </span>
       </footer>
+      )}
 
     </section>
   );
