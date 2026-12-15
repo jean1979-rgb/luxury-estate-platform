@@ -2,6 +2,7 @@ import { developmentReferencePrice } from "@/lib/development-reference";
 import SinglePropertyMap from "@/components/maps/SinglePropertyMap";
 import DevelopmentDetails from "@/components/DevelopmentDetails";
 import IntelligencePageTracker from "@/components/intelligence/IntelligencePageTracker";
+import { formatPropertySurface } from "@/lib/property-surfaces";
 export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -50,6 +51,9 @@ type AdminProperty = {
   area?: string;
   areaInterior?: string;
   areaTotal?: string;
+  areaBuilt?: string | number | null;
+  areaLand?: string | number | null;
+  areaCovered?: string | number | null;
   scenes360?: AdminScene[];
   featured?: boolean;
   published?: boolean;
@@ -461,6 +465,9 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
           <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6">
             <PropertyFacts
+                areaBuilt={formatPropertySurface(property.areaBuilt)}
+                areaLand={formatPropertySurface(property.areaLand)}
+                areaCovered={formatPropertySurface(property.areaCovered)}
               location={safeLocation}
               price={publicPrice}
               bedrooms={safeBedrooms}

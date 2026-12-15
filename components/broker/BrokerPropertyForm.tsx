@@ -15,6 +15,9 @@ type BrokerPropertyFormData = {
   bathrooms?: number | null;
   areaInterior?: number | null;
   areaTotal?: number | null;
+  areaBuilt?: number | null;
+  areaLand?: number | null;
+  areaCovered?: number | null;
   coverImage?: string | null;
   featured?: boolean | null;
   published?: boolean | null;
@@ -55,6 +58,18 @@ export default function BrokerPropertyForm({
         initialData?.areaTotal === null || initialData?.areaTotal === undefined
           ? ""
           : String(initialData.areaTotal),
+      areaBuilt:
+        initialData?.areaBuilt === null || initialData?.areaBuilt === undefined
+          ? ""
+          : String(initialData.areaBuilt),
+      areaLand:
+        initialData?.areaLand === null || initialData?.areaLand === undefined
+          ? ""
+          : String(initialData.areaLand),
+      areaCovered:
+        initialData?.areaCovered === null || initialData?.areaCovered === undefined
+          ? ""
+          : String(initialData.areaCovered),
       coverImage: initialData?.coverImage ?? "",
       featured: initialData?.featured === true,
       published: initialData?.published === true,
@@ -178,17 +193,24 @@ export default function BrokerPropertyForm({
           disabled={isTokko}
         />
 
-        <input
-          value={form.areaInterior}
-          onChange={(e) => update("areaInterior", e.target.value)}
-          placeholder="Área interior"
+        <input type="number" min="0" step="any"
+          value={form.areaBuilt}
+          onChange={(e) => update("areaBuilt", e.target.value)}
+          placeholder="Total construido (m²)"
           className="w-full border border-white/15 bg-black/30 px-4 py-3 text-white"
         />
 
-        <input
-          value={form.areaTotal}
-          onChange={(e) => update("areaTotal", e.target.value)}
-          placeholder="Área total"
+<input type="number" min="0" step="any"
+          value={form.areaLand}
+          onChange={(e) => update("areaLand", e.target.value)}
+          placeholder="Terreno (m²)"
+          className="w-full border border-white/15 bg-black/30 px-4 py-3 text-white"
+        />
+
+<input type="number" min="0" step="any"
+          value={form.areaCovered}
+          onChange={(e) => update("areaCovered", e.target.value)}
+          placeholder="Superficie cubierta (m²)"
           className="w-full border border-white/15 bg-black/30 px-4 py-3 text-white"
         />
 

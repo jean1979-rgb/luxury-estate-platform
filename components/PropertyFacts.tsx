@@ -3,6 +3,9 @@ type Props = {
   bedrooms: number;
   bathrooms: number;
   area: string;
+  areaBuilt?: string;
+  areaLand?: string;
+  areaCovered?: string;
   location: string;
 };
 
@@ -11,13 +14,23 @@ export default function PropertyFacts({
   bedrooms,
   bathrooms,
   area,
+  areaBuilt,
+  areaLand,
+  areaCovered,
   location,
 }: Props) {
   const items = [
     { label: "Precio", value: price },
     { label: "Recámaras", value: String(bedrooms) },
     { label: "Baños", value: String(bathrooms) },
-    { label: "Superficie", value: area },
+    ...[
+      { label: "Total construido", value: areaBuilt },
+      { label: "Terreno", value: areaLand },
+      { label: "Superficie cubierta", value: areaCovered },
+    ].filter(item => Boolean(item.value)),
+    ...(!areaBuilt && !areaLand && !areaCovered && area
+      ? [{ label: "Superficie registrada", value: area }]
+      : []),
     { label: "Ubicación", value: location },
   ].filter(item => {
     // ESTATE_VALID_FACTS_V1

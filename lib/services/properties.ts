@@ -1,4 +1,5 @@
 import { parseGeographicUpdate } from "@/lib/geographic";
+import { parsePropertySurface } from "@/lib/property-surfaces";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/slugify";
@@ -153,8 +154,8 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
   const bedrooms = asOptionalInt(body.bedrooms);
   const bathrooms = asOptionalInt(body.bathrooms);
   const halfBathrooms = asOptionalInt(body.halfBathrooms);
-  const areaInterior = asOptionalFloat(body.areaInterior);
-  const areaTotal = asOptionalFloat(body.areaTotal);
+  const areaInterior = body.areaInterior === undefined ? existing.areaInterior : asOptionalFloat(body.areaInterior);
+  const areaTotal = body.areaTotal === undefined ? existing.areaTotal : asOptionalFloat(body.areaTotal);
 
   const featured = asBoolean(body.featured);
   const published = body.published === undefined
@@ -222,6 +223,9 @@ export async function updateBrokerProperty(userId: string, id: string, body: Pro
       halfBathrooms,
       areaInterior,
       areaTotal,
+      areaBuilt: body.areaBuilt === undefined ? undefined : parsePropertySurface(body.areaBuilt),
+      areaLand: body.areaLand === undefined ? undefined : parsePropertySurface(body.areaLand),
+      areaCovered: body.areaCovered === undefined ? undefined : parsePropertySurface(body.areaCovered),
       coverImage: coverImage || null,
       gallery,
       pdfGallery,

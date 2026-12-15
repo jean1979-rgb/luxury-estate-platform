@@ -6,6 +6,7 @@ import {
   requireRealEstatePublishAccess,
 } from "@/lib/modules/real-estate-access";
 
+import { parsePropertySurface } from "@/lib/property-surfaces";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -79,6 +80,9 @@ export async function GET() {
     halfBathrooms: item.halfBathrooms ?? 0,
     areaInterior: item.areaInterior != null ? String(item.areaInterior) : "",
     areaTotal: item.areaTotal != null ? String(item.areaTotal) : "",
+    areaBuilt: item.areaBuilt != null ? String(item.areaBuilt) : "",
+    areaLand: item.areaLand != null ? String(item.areaLand) : "",
+    areaCovered: item.areaCovered != null ? String(item.areaCovered) : "",
     tagline: item.tagline || "",
     coverImage: item.coverImage || "",
     gallery: Array.isArray(item.gallery) ? item.gallery : [],
@@ -324,6 +328,9 @@ export async function POST(req: Request) {
             body.areaTotal === "" || body.areaTotal === undefined || body.areaTotal === null
               ? null
               : Number.parseFloat(String(body.areaTotal)),
+          areaBuilt: body.areaBuilt === undefined ? undefined : parsePropertySurface(body.areaBuilt),
+          areaLand: body.areaLand === undefined ? undefined : parsePropertySurface(body.areaLand),
+          areaCovered: body.areaCovered === undefined ? undefined : parsePropertySurface(body.areaCovered),
           coverImage: body.coverImage ? String(body.coverImage).trim() : null,
           gallery: Array.isArray(body.gallery) ? body.gallery : [],
           pdfGallery: Array.isArray(body.pdfGallery) ? body.pdfGallery : [],
@@ -386,6 +393,9 @@ export async function POST(req: Request) {
       halfBathrooms: updated.halfBathrooms ?? 0,
       areaInterior: updated.areaInterior != null ? String(updated.areaInterior) : "",
       areaTotal: updated.areaTotal != null ? String(updated.areaTotal) : "",
+      areaBuilt: updated.areaBuilt != null ? String(updated.areaBuilt) : "",
+      areaLand: updated.areaLand != null ? String(updated.areaLand) : "",
+      areaCovered: updated.areaCovered != null ? String(updated.areaCovered) : "",
       tagline: updated.tagline || "",
       coverImage: updated.coverImage || "",
       gallery: Array.isArray(updated.gallery) ? updated.gallery : [],

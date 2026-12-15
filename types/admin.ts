@@ -99,6 +99,9 @@ export type AdminPropertyRecord = {
   halfBathrooms: number;
   areaInterior: string;
   areaTotal: string;
+  areaBuilt: string;
+  areaLand: string;
+  areaCovered: string;
   tagline: string;
   coverImage: string;
   gallery: string[];
@@ -137,6 +140,9 @@ export const EMPTY_ADMIN_PROPERTY: AdminPropertyInput = {
   halfBathrooms: 0,
   areaInterior: "",
   areaTotal: "",
+  areaBuilt: "",
+  areaLand: "",
+  areaCovered: "",
   tagline: "",
   coverImage: "",
   gallery: [],

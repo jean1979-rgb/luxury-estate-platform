@@ -81,6 +81,9 @@ function normalizeAdminForm(value: Partial<AdminPropertyInput> | null | undefine
     halfBathrooms: typeof raw.halfBathrooms === "number" ? raw.halfBathrooms : 0,
     areaInterior: raw.areaInterior ?? "",
     areaTotal: raw.areaTotal ?? "",
+    areaBuilt: raw.areaBuilt ?? "",
+    areaLand: raw.areaLand ?? "",
+    areaCovered: raw.areaCovered ?? "",
     tagline: raw.tagline ?? "",
     coverImage: raw.coverImage ?? "",
     gallery: Array.isArray(raw.gallery) ? raw.gallery.filter((item: any): item is string => typeof item === "string") : [],
@@ -306,6 +309,9 @@ const { handleUpload } = useAdminUploads({
       halfBathrooms: item.halfBathrooms ?? 0,
       areaInterior: item.areaInterior,
       areaTotal: item.areaTotal,
+      areaBuilt: item.areaBuilt,
+      areaLand: item.areaLand,
+      areaCovered: item.areaCovered,
       tagline: item.tagline,
       coverImage: item.coverImage,
       gallery: item.gallery,
@@ -947,22 +953,32 @@ const { handleUpload } = useAdminUploads({
                     </label>
 
                     <label className="block">
-                      <span className="mb-2 block text-sm text-white/65">Área interior</span>
-                      <input
-                        value={form.areaInterior}
-                        onChange={(e) => handleChange("areaInterior", e.target.value)}
+                      <span className="mb-2 block text-sm text-white/65">Total construido (m²)</span>
+                      <input type="number" min="0" step="any"
+                        value={form.areaBuilt}
+                        onChange={(e) => handleChange("areaBuilt", e.target.value)}
                         className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/25"
-                        placeholder="850 m²"
+                        placeholder="m²"
                       />
                     </label>
 
-                    <label className="block">
-                      <span className="mb-2 block text-sm text-white/65">Área total</span>
-                      <input
-                        value={form.areaTotal}
-                        onChange={(e) => handleChange("areaTotal", e.target.value)}
+<label className="block">
+                      <span className="mb-2 block text-sm text-white/65">Terreno (m²)</span>
+                      <input type="number" min="0" step="any"
+                        value={form.areaLand}
+                        onChange={(e) => handleChange("areaLand", e.target.value)}
                         className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/25"
-                        placeholder="1200 m²"
+                        placeholder="m²"
+                      />
+                    </label>
+
+<label className="block">
+                      <span className="mb-2 block text-sm text-white/65">Superficie cubierta (m²)</span>
+                      <input type="number" min="0" step="any"
+                        value={form.areaCovered}
+                        onChange={(e) => handleChange("areaCovered", e.target.value)}
+                        className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/25"
+                        placeholder="m²"
                       />
                     </label>
                   </div>

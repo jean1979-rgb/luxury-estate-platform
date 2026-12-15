@@ -9,6 +9,9 @@ export type CatalogProperty = {
   location: string;
   coverImage: string;
   price: string;
+  areaBuilt?: number | null;
+  areaLand?: number | null;
+  areaCovered?: number | null;
   zone: PropertyZone;
   operation: "sale" | "rental";
   featured?: boolean;
@@ -97,6 +100,9 @@ async function getCatalogPropertiesFromPrisma(): Promise<CatalogProperty[]> {
       coverImage: true,
       gallery: true,
       price: true,
+      areaBuilt: true,
+      areaLand: true,
+      areaCovered: true,
       source: true,
       propertyType: true,
       featured: true,
@@ -117,6 +123,9 @@ async function getCatalogPropertiesFromPrisma(): Promise<CatalogProperty[]> {
       location: row.location ?? "Ubicación premium",
       coverImage: image,
       price: row.price ?? "Precio disponible bajo solicitud",
+      areaBuilt: row.areaBuilt,
+      areaLand: row.areaLand,
+      areaCovered: row.areaCovered,
       zone: inferZone(`${row.zoneSlug ?? ""} ${row.zoneLabel ?? ""} ${row.title} ${row.location ?? ""}`),
       operation: inferOperation(row),
       featured: row.featured,
